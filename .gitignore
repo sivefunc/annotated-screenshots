@@ -1,0 +1,5 @@
+node_modules/
+dist/
+# What the demo writes.
+examples/demo/out/
+.DS_Store
