@@ -2,14 +2,14 @@
 
 Describe the screens of a web app in one file and get annotated screenshots back. Each shot becomes a sheet with the whole screen, the area you care about highlighted on it, and a close-up with numbered callouts and their legend.
 
-![A sheet: the whole screen on the left with the dialog highlighted, the dialog up close on the right with four numbered callouts and a legend](docs/example.png)
+![A sheet: the whole screen on the left with the dialog highlighted, the dialog up close on the right with four numbered callouts and a legend](https://raw.githubusercontent.com/sivefunc/annotated-screenshots/main/docs/example.png)
 
 It runs against the real app with Playwright, so when the app changes you run it again instead of retaking and redrawing screenshots by hand.
 
 ## Install
 
 ```sh
-npm install --save-dev github:sivefunc/annotated-screenshots
+npm install --save-dev annotated-screenshots
 npx playwright install chromium
 ```
 
