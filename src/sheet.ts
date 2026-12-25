@@ -6,10 +6,10 @@ import { readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-import { launchBrowser } from './capture.js';
+import { isSheet, launchBrowser } from './capture.js';
 import { closeUpHtml, escapeHtml, GUTTER, MARKER_RADIUS, STYLES, windowHtml } from './draw.js';
 import { decodePng, type Pixels } from './place/pixels.js';
-import type { Problem } from './place/problems.js';
+import { describe, type Problem } from './place/problems.js';
 import type { Config, ShotResult } from './types.js';
 
 const SHEET_WIDTH = 1200;
@@ -108,7 +108,7 @@ export type RenderOptions = {
   baseDir?: string;
   log?: (line: string) => void;
   /** Called with everything that is still wrong in a finished picture. */
-  onProblem?: (shot: string, problem: Problem) => void;
+  onProblem?: ((shot: string, problem: Problem) => void) | undefined;
 };
 
 /** The domain in the address bar: the configured one, or `baseUrl`'s host. */
@@ -136,7 +136,7 @@ export async function renderSheets(
   const baseDir = options.baseDir ?? process.cwd();
   const outDir = resolve(baseDir, config.outDir);
   const rawDir = resolve(outDir, 'raw');
-  const shots = new Map(config.shots.map((s) => [s.name, s]));
+  const shots = new Map(config.shots.filter(isSheet).map((s) => [s.name, s]));
   const browser = await launchBrowser(config);
   const written: string[] = [];
   try {
@@ -184,7 +184,7 @@ export async function renderSheets(
         written.push(target);
         options.log?.(`sheet ${target}`);
         for (const problem of problems) {
-          options.log?.(`  note ${problem.note}: ${problem.message}`);
+          options.log?.(`  ${describe(problem)}`);
           options.onProblem?.(result.name, problem);
         }
       } finally {
