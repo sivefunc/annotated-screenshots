@@ -19,8 +19,8 @@ export interface Device {
   find: (at: At) => Promise<Box>;
   /** Once nothing moves: where each thing is, and the screen at that same moment. */
   capture: (things: At[]) => Promise<{ boxes: Box[]; image: Buffer }>;
-  /** Starts to keep what is seen. */
-  record: () => void;
+  /** Starts to keep what is seen, and comes back once it has seen something. */
+  record: () => Promise<void>;
   /** What was seen since then. Its `steps` are for whoever ran them to fill in. */
   stopRecording: () => Promise<Omit<Recording, 'steps'>>;
   close: () => Promise<void>;
