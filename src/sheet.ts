@@ -8,6 +8,8 @@ import { pathToFileURL } from 'node:url';
 
 import { launchBrowser } from './capture.js';
 import { closeUpHtml, escapeHtml, GUTTER, MARKER_RADIUS, STYLES, windowHtml } from './draw.js';
+import { decodePng, type Pixels } from './place/pixels.js';
+import type { Problem } from './place/problems.js';
 import type { Config, ShotResult } from './types.js';
 
 const SHEET_WIDTH = 1200;
@@ -53,17 +55,24 @@ body{margin:0;background:#fff;font-family:Inter,-apple-system,BlinkMacSystemFont
 ${STYLES}`;
 
 export type SheetImages = { full: string; crop: string };
+/** The pixels of those same images. */
+export type SheetPixels = { full: Pixels; crop: Pixels };
 
-export function sheetHtml(
-  result: ShotResult,
-  o: {
-    domain: string;
-    closeUpLabel: string;
-    images: SheetImages;
-    title?: string;
-    formatText?: (text: string) => string;
-  },
-): string {
+export type SheetOptions = {
+  domain: string;
+  closeUpLabel: string;
+  images: SheetImages;
+  /** With them, the lines and the frame go around the text. */
+  pixels?: SheetPixels;
+  title?: string;
+  formatText?: (text: string) => string;
+};
+
+export function sheetHtml(result: ShotResult, o: SheetOptions): string {
+  return drawSheet(result, o).html;
+}
+
+function drawSheet(result: ShotResult, o: SheetOptions): { html: string; problems: Problem[] } {
   const layout = layoutFor(result.crop);
   const window = windowHtml({
     screen: result.screen,
@@ -73,16 +82,18 @@ export function sheetHtml(
     width: layout.windowWidth,
     image: o.images.full,
     tag: `${o.closeUpLabel} ${layout.kind === 'side' ? '→' : '↓'}`,
+    ...(o.pixels === undefined ? {} : { pixels: o.pixels.full }),
   });
-  const { canvas, legend } = closeUpHtml({
+  const { canvas, legend, problems } = closeUpHtml({
     crop: result.crop,
     callouts: result.callouts,
     drawnWidth: layout.drawnWidth,
     image: o.images.crop,
+    ...(o.pixels === undefined ? {} : { pixels: o.pixels.crop }),
     ...(o.formatText === undefined ? {} : { formatText: o.formatText }),
   });
   const title = o.title === undefined ? '' : `<h1>${escapeHtml(o.title)}</h1>`;
-  return `<!doctype html><html><head><meta charset="utf-8"><style>${SHEET_STYLES}</style></head><body>
+  const html = `<!doctype html><html><head><meta charset="utf-8"><style>${SHEET_STYLES}</style></head><body>
 <div class="as-sheet">${title}
   <div class="as-sheet-body ${layout.kind}">
     ${window}
@@ -90,11 +101,14 @@ export function sheetHtml(
   </div>
 </div>
 </body></html>`;
+  return { html, problems };
 }
 
 export type RenderOptions = {
   baseDir?: string;
   log?: (line: string) => void;
+  /** Called with everything that is still wrong in a finished picture. */
+  onProblem?: (shot: string, problem: Problem) => void;
 };
 
 /** The domain in the address bar: the configured one, or `baseUrl`'s host. */
@@ -147,10 +161,16 @@ export async function renderSheets(
             })),
           }
         : result;
-      const html = sheetHtml(current, {
+      const pixelsOf = async (file: string): Promise<Pixels> =>
+        decodePng(await readFile(resolve(rawDir, file)));
+      const { html, problems } = drawSheet(current, {
         domain: displayDomainOf(config),
         closeUpLabel: config.labels?.closeUp ?? 'Close-up',
         images: { full: `./${result.name}.full.png`, crop: `./${result.name}.png` },
+        pixels: {
+          full: await pixelsOf(`${result.name}.full.png`),
+          crop: await pixelsOf(`${result.name}.png`),
+        },
         ...(shot?.title === undefined ? {} : { title: shot.title }),
       });
       // The page lives next to the images, so relative paths just work.
@@ -163,6 +183,10 @@ export async function renderSheets(
         await page.locator('.as-sheet').screenshot({ path: target });
         written.push(target);
         options.log?.(`sheet ${target}`);
+        for (const problem of problems) {
+          options.log?.(`  note ${problem.note}: ${problem.message}`);
+          options.onProblem?.(result.name, problem);
+        }
       } finally {
         await rm(htmlPath, { force: true });
       }

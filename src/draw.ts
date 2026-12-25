@@ -7,11 +7,20 @@
  * own pages (a manual, a PDF). Styles: `STYLES`. Every class starts with `as-`
  * and every color is a CSS variable, so they can live inside another page.
  */
-import { type Box, type Figure, numberInReadingOrder, placeMarkers } from './layout.js';
+import type { Box } from './layout.js';
+import { padBoxes } from './place/boxes.js';
+import { place, type PlacedNote } from './place/index.js';
+import { costsOf, inkMap } from './place/ink.js';
+import type { Point } from './place/lines.js';
+import { blank, type Pixels, shrink } from './place/pixels.js';
+import type { Problem } from './place/problems.js';
 
 /** Width of the gutter where markers live, and each marker's radius, in px. */
 export const GUTTER = 30;
 export const MARKER_RADIUS = 10;
+/** The gap between a line's end and what it points at, in px. */
+const GAP_TO_BOX = 4;
+const ACCENT = '#dc2626';
 
 const fixed = (n: number): string => n.toFixed(2);
 
@@ -40,9 +49,38 @@ export function veil(
   const y = Math.max(0, area.y - air);
   const width = Math.min(screen.width, area.x + area.width + air) - x;
   const height = Math.min(screen.height, area.y + area.height + air) - y;
+  const rect = { x, y, width, height };
+  return { path: veilPath(screen, rect), rect };
+}
+
+const veilPath = (screen: { width: number; height: number }, { x, y, width, height }: Rect) =>
+  `M0 0H${screen.width}V${screen.height}H0Z M${x} ${y}H${x + width}V${y + height}H${x}Z`;
+
+/**
+ * The frame around the close-up area on the whole screen, with every side where
+ * it runs over the least: a fixed distance used to go through the text around.
+ */
+export function frameAround(o: {
+  screen: { width: number; height: number };
+  area: Rect;
+  /** The whole screen, and the width it is drawn at. */
+  pixels: Pixels;
+  width: number;
+}): Rect {
+  const scale = o.width / o.screen.width;
+  const drawn = shrink(o.pixels, o.width, Math.round(o.screen.height * scale));
+  const area = {
+    x: o.area.x * scale,
+    y: o.area.y * scale,
+    width: o.area.width * scale,
+    height: o.area.height * scale,
+  };
+  const [frame = area] = padBoxes(costsOf(inkMap(drawn), 0.25), [area]);
   return {
-    path: `M0 0H${screen.width}V${screen.height}H0Z M${x} ${y}H${x + width}V${y + height}H${x}Z`,
-    rect: { x, y, width, height },
+    x: frame.x / scale,
+    y: frame.y / scale,
+    width: frame.width / scale,
+    height: frame.height / scale,
   };
 }
 
@@ -62,17 +100,21 @@ export type WindowOptions = {
   image: string;
   /** The tag on the highlighted area, e.g. "Close-up →". */
   tag: string;
+  /** The pixels of `image`, so that the frame doesn't run over text. */
+  pixels?: Pixels;
 };
 
 export function windowHtml(o: WindowOptions): string {
   const { width: W, height: H } = o.screen;
-  const v = veil(o.screen, o.area);
-  const r = v.rect;
+  const r =
+    o.pixels === undefined
+      ? veil(o.screen, o.area).rect
+      : frameAround({ screen: o.screen, area: o.area, pixels: o.pixels, width: o.width });
   return `<figure class="as-window" style="width:${o.width}px">
   <div class="as-bar"><span class="as-light as-red"></span><span class="as-light as-yellow"></span><span class="as-light as-green"></span><span class="as-url">${LOCK}${escapeHtml(o.domain)}${escapeHtml(o.path)}</span></div>
   <div class="as-screen">
     <img src="${escapeHtml(o.image)}" alt="">
-    <svg class="as-veil" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${v.path}" fill="rgba(15,23,42,.42)" fill-rule="evenodd"/><rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" rx="12" fill="none" style="stroke:var(--as-accent,#dc2626)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
+    <svg class="as-veil" viewBox="0 0 ${W} ${H}" preserveAspectRatio="none"><path d="${veilPath(o.screen, r)}" fill="rgba(15,23,42,.42)" fill-rule="evenodd"/><rect x="${r.x}" y="${r.y}" width="${r.width}" height="${r.height}" rx="12" fill="none" style="stroke:var(--as-accent,#dc2626)" stroke-width="2.5" vector-effect="non-scaling-stroke"/></svg>
     <span class="as-tag" style="left:${fixed(((r.x + r.width) / W) * 100)}%;top:${fixed((r.y / H) * 100)}%">${escapeHtml(o.tag)}</span>
   </div>
 </figure>`;
@@ -85,57 +127,94 @@ export type CloseUpOptions = {
   drawnWidth: number;
   /** The cropped image. */
   image: string;
+  /** The pixels of `image`, so that the lines go around its text. Without them they only avoid the callouts. */
+  pixels?: Pixels;
   /** How each legend text is written. Defaults to escaped as-is; pass your own for markdown. */
   formatText?: (text: string) => string;
+};
+
+/** Whether the line goes straight to about the middle of the thing. */
+function pointsAtMiddle({ box, points }: PlacedNote): boolean {
+  const [start] = points;
+  if (start === undefined || points.length > 2) return false;
+  return Math.abs(start[1] - (box.y + box.height / 2)) <= box.height / 4;
+}
+
+export type CloseUp = {
+  canvas: string;
+  legend: string;
+  /** What could not be avoided, like a line over text. */
+  problems: Problem[];
 };
 
 /**
  * The close-up: the crop with numbered markers in its gutter, and its legend,
  * returned apart so the caller can put them side by side or stacked.
  */
-export function closeUpHtml(o: CloseUpOptions): { canvas: string; legend: string } {
-  const figure: Figure = {
-    cropWidth: o.crop.width,
-    cropHeight: o.crop.height,
-    drawnWidth: o.drawnWidth,
-    gutter: GUTTER,
-    markerRadius: MARKER_RADIUS,
-    gapToBox: 4,
-  };
+export function closeUpHtml(o: CloseUpOptions): CloseUp {
   const format = o.formatText ?? escapeHtml;
-  const targets = numberInReadingOrder(o.callouts.map((c) => c.box));
-  const placement = placeMarkers(targets, figure);
-  const textOf = new Map<Box, string>(o.callouts.map((c) => [c.box, c.text]));
-  const height = (o.crop.height / o.crop.width) * o.drawnWidth;
-  const center = {
-    left: -(GUTTER / o.drawnWidth) * 100,
-    right: 100 + (GUTTER / o.drawnWidth) * 100,
-  };
-  const lines = placement.markers
+  const width = o.drawnWidth;
+  const height = Math.round((o.crop.height / o.crop.width) * width);
+  const scale = width / o.crop.width;
+  const image = o.pixels === undefined ? blank(width, height) : shrink(o.pixels, width, height);
+  const { notes, problems } = place(
+    image,
+    // No box is drawn on a sheet: the line ends a little before the thing itself.
+    o.callouts.map(({ box }) => ({
+      box: {
+        x: box.x * scale - GAP_TO_BOX,
+        y: box.y * scale - GAP_TO_BOX,
+        width: box.width * scale + 2 * GAP_TO_BOX,
+        height: box.height * scale + 2 * GAP_TO_BOX,
+      },
+      height: 2 * MARKER_RADIUS,
+    })),
+    { palette: [ACCENT], drawBoxes: false, margin: { gap: 4, firstTurn: 5, turnStep: 3 } },
+  );
+
+  const lines = notes
+    .map((note) => {
+      const isLeft = note.side === 'left';
+      const beside = (distance: number): number => (isLeft ? -distance : width + distance);
+      const exit = note.points.at(-1)?.[1] ?? note.middle;
+      const path: Point[] = [
+        ...note.points,
+        [beside(note.turn), exit],
+        [beside(note.turn), note.middle],
+        [beside(GUTTER - MARKER_RADIUS), note.middle],
+      ];
+      return `<polyline points="${path.map(([x, y]) => `${fixed(x)},${fixed(y)}`).join(' ')}" fill="none" style="stroke:var(--as-accent,${ACCENT})" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+    })
+    .join('');
+  // A line that had to go around text doesn't say on its own what it points at.
+  const outlines = notes
+    .filter((note) => !pointsAtMiddle(note))
     .map(
-      (m) =>
-        `<line x1="${fixed(m.fromX)}" y1="${fixed(m.markerY)}" x2="${fixed(m.toX)}" y2="${fixed(m.toY)}" style="stroke:var(--as-accent,#dc2626)" stroke-width="1.6" stroke-linecap="round" vector-effect="non-scaling-stroke"/>`,
+      ({ box }) =>
+        `<rect x="${fixed(box.x)}" y="${fixed(box.y)}" width="${fixed(box.width)}" height="${fixed(box.height)}" rx="6" fill="none" style="stroke:var(--as-accent,${ACCENT})" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`,
     )
     .join('');
-  const markers = placement.markers
-    .map(
-      (m) =>
-        `<span class="as-marker" style="left:${fixed(center[m.side])}%;top:${fixed(m.markerY)}%">${m.number}</span>`,
-    )
+  const markers = notes
+    .map((note) => {
+      const x = note.side === 'left' ? -GUTTER : width + GUTTER;
+      return `<span class="as-marker" style="left:${fixed((x / width) * 100)}%;top:${fixed((note.middle / height) * 100)}%">${note.number}</span>`;
+    })
     .join('');
-  const padding =
-    placement.bottomPadding > 0
-      ? `;margin-bottom:${fixed((placement.bottomPadding / 100) * height + 12)}px`
-      : '';
-  const legend = targets
+  // Markers that didn't fit beside the image go on below it, and it gets room for them.
+  const lowest = Math.max(0, ...notes.map((note) => note.middle + MARKER_RADIUS));
+  const padding = lowest > height ? `;margin-bottom:${fixed(lowest - height + 12)}px` : '';
+  const legend = notes
+    .map((note, i) => ({ number: note.number, text: o.callouts[i]?.text ?? '' }))
+    .toSorted((a, b) => a.number - b.number)
     .map(
-      (t) =>
-        `<li><span class="as-number">${t.number}</span><span>${format(textOf.get(t.box) ?? '')}</span></li>`,
+      ({ number, text }) =>
+        `<li><span class="as-number">${number}</span><span>${format(text)}</span></li>`,
     )
     .join('');
   return {
-    canvas: `<div class="as-canvas" style="width:${o.drawnWidth}px;height:${fixed(height)}px${padding}"><img src="${escapeHtml(o.image)}" alt=""><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${markers}</div>`,
+    canvas: `<div class="as-canvas" style="width:${width}px;height:${height}px${padding}"><img src="${escapeHtml(o.image)}" alt=""><svg viewBox="0 0 ${width} ${height}" preserveAspectRatio="none">${outlines}${lines}</svg>${markers}</div>`,
     legend: `<ol class="as-legend">${legend}</ol>`,
+    problems,
   };
 }
 

@@ -4,6 +4,7 @@ import { displayPathOf, selectShots } from '../src/capture.js';
 import { closeUpHtml, veil, windowHtml } from '../src/draw.js';
 import { layoutFor } from '../src/sheet.js';
 import type { Config } from '../src/types.js';
+import { paper, word } from './place/scene.js';
 
 describe('veil', () => {
   it('dims everything but the area, with air, without leaving the screen', () => {
@@ -43,6 +44,29 @@ describe('closeUpHtml', () => {
     });
     expect(legend.indexOf('Top')).toBeLessThan(legend.indexOf('Bottom'));
     expect(canvas.match(/class="as-marker"/g)).toHaveLength(2);
+  });
+});
+
+describe('what a line points at', () => {
+  const box = { x: 150, y: 80, width: 80, height: 30 };
+  const draw = (pixels = paper(400, 200)): string =>
+    closeUpHtml({
+      crop: { width: 400, height: 200 },
+      callouts: [{ box, text: 'A cell' }],
+      drawnWidth: 400,
+      image: 'crop.png',
+      pixels,
+    }).canvas;
+
+  it('is clear on its own when the line goes straight to it', () => {
+    expect(draw()).not.toContain('<rect');
+  });
+
+  it('gets an outline when the line had to go around text', () => {
+    const pixels = paper(400, 200);
+    word(pixels, 10, 90, 130);
+    word(pixels, 240, 90, 150);
+    expect(draw(pixels)).toContain('<rect');
   });
 });
 

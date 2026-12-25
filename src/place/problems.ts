@@ -6,7 +6,7 @@
  */
 import type { Box } from '../layout.js';
 import { STROKE } from './boxes.js';
-import { ENOUGH_CONTRAST } from './colors.js';
+import { ENOUGH_CONTRAST, outlineOf } from './colors.js';
 import { INK, type Ink } from './ink.js';
 import { goesThrough, linesTouch, type Point, segmentsOf } from './lines.js';
 
@@ -18,18 +18,6 @@ export type Drawn = { number: number; box: Box; points: Point[]; contrast: numbe
 const SOME_TEXT = 8;
 /** How long a line has to run right under text to look like its underline, in px. */
 const UNDERLINE = 30;
-
-function corners(box: Box): Point[] {
-  const right = box.x + box.width;
-  const bottom = box.y + box.height;
-  return [
-    [box.x, box.y],
-    [right, box.y],
-    [right, bottom],
-    [box.x, bottom],
-    [box.x, box.y],
-  ];
-}
 
 /** Every px of a path, with the ink that the width of its stroke touches and the ink right above. */
 function walk(ink: Ink, points: Point[]): { covered: number; under: number } {
@@ -69,22 +57,25 @@ const boxesTouch = (a: Box, b: Box): boolean => {
   return !apart && !inside(a, b) && !inside(b, a);
 };
 
-export function findProblems(ink: Ink, notes: Drawn[]): Problem[] {
+/** `boxesDrawn` is false when only the lines are, as on a sheet's close-up. */
+export function findProblems(ink: Ink, notes: Drawn[], boxesDrawn = true): Problem[] {
   const problems: Problem[] = [];
   notes.forEach((note, i) => {
     const report = (message: string): void => {
       problems.push({ note: note.number, message });
     };
-    const box = walk(ink, corners(note.box));
     const line = walk(ink, note.points);
-    if (box.covered > SOME_TEXT) report(`its box covers text (${box.covered} px)`);
+    if (boxesDrawn) {
+      const { covered } = walk(ink, outlineOf(note.box));
+      if (covered > SOME_TEXT) report(`its box covers text (${covered} px)`);
+    }
     if (line.covered > SOME_TEXT) report(`its line covers text (${line.covered} px)`);
     if (line.under >= UNDERLINE)
       report(`its line looks like an underline (${line.under} px right under text)`);
     if (note.contrast < ENOUGH_CONTRAST)
       report(`its color is hard to see there (contrast ${note.contrast.toFixed(1)})`);
     for (const other of notes.slice(i + 1)) {
-      if (boxesTouch(note.box, other.box))
+      if (boxesDrawn && boxesTouch(note.box, other.box))
         report(`its box touches the one of note ${other.number}`);
       if (linesTouch(note.points, other.points, STROKE))
         report(`its line crosses the one of note ${other.number}`);

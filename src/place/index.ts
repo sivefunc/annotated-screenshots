@@ -5,7 +5,7 @@
  */
 import { type Box, numberInReadingOrder } from '../layout.js';
 import { padBoxes } from './boxes.js';
-import { type Palette, pickColors } from './colors.js';
+import { outlineOf, type Palette, pickColors } from './colors.js';
 import { costsOf, inkMap } from './ink.js';
 import { candidateLines, chooseLines, type Point, type Side } from './lines.js';
 import { type MarginOptions, placeNotes } from './margin.js';
@@ -43,8 +43,8 @@ export type PlaceOptions = {
   taken?: readonly string[];
   /** The first number. */
   from?: number;
-  /** Draw the boxes as they are given, for when nothing is drawn around them. */
-  exactBoxes?: boolean;
+  /** `false` when no box is drawn around each thing, only the line that gets to it. */
+  drawBoxes?: boolean;
   margin?: MarginOptions;
 };
 
@@ -71,7 +71,7 @@ export function place(image: Pixels, notes: NoteToPlace[], options: PlaceOptions
   const ink = inkMap(image);
   const raw = notes.map((note) => note.box);
   // A box has to go around text, so being close to it costs less than for a line.
-  const boxes = options.exactBoxes === true ? raw : padBoxes(costsOf(ink, 0.25), raw);
+  const boxes = options.drawBoxes === false ? raw : padBoxes(costsOf(ink, 0.25), raw);
   const order = numberInReadingOrder(raw).map((target) => raw.indexOf(target.box));
   const costs = costsOf(ink);
   const candidates = notes.map((note, i) =>
@@ -89,10 +89,11 @@ export function place(image: Pixels, notes: NoteToPlace[], options: PlaceOptions
       options.margin,
     ),
   );
-  const drawn = order.map((note) => ({
-    box: boxes[note] ?? { x: 0, y: 0, width: 0, height: 0 },
-    points: lines[note]?.points ?? [],
-  }));
+  const drawn = order.map((note) => {
+    const box = boxes[note];
+    const line = lines[note]?.points ?? [];
+    return options.drawBoxes === false || box === undefined ? [line] : [outlineOf(box), line];
+  });
   const colors = pickColors(image, drawn, options.palette ?? 'plain', options.taken);
 
   const placed = notes.map((_, index): PlacedNote => {
@@ -116,6 +117,7 @@ export function place(image: Pixels, notes: NoteToPlace[], options: PlaceOptions
   const problems = findProblems(
     ink,
     placed.toSorted((a, b) => a.number - b.number),
+    options.drawBoxes,
   );
   return { notes: placed, problems };
 }
