@@ -28,12 +28,12 @@ const contains = (outer: Box, inner: Box): boolean =>
   outer.x + outer.width >= inner.x + inner.width - 1 &&
   outer.y + outer.height >= inner.y + inner.height - 1;
 
-/** The part of a box that is on the screen. */
-function visible(box: Box, screen: Size): Box | undefined {
-  const x = Math.max(0, box.x);
-  const y = Math.max(0, box.y);
-  const width = Math.min(screen.width, box.x + box.width) - x;
-  const height = Math.min(screen.height, box.y + box.height) - y;
+/** The part of a box that can be seen. */
+function visible(box: Box, area: Box): Box | undefined {
+  const x = Math.max(area.x, box.x);
+  const y = Math.max(area.y, box.y);
+  const width = Math.min(area.x + area.width, box.x + box.width) - x;
+  const height = Math.min(area.y + area.height, box.y + box.height) - y;
   return width < 1 || height < 1 ? undefined : { x, y, width, height };
 }
 
@@ -46,8 +46,63 @@ function matching(elements: Element[], at: Exclude<At, string>): Element[] {
   return elements.filter((element) => plain(element.text ?? '').includes(wanted));
 }
 
-/** Where something is on a screen, or an error with what is there instead. */
-export function findIn(root: Element, at: At, screen: Size, label: string): Box {
+/**
+ * The bubble or the row a text is in: the closest parent with an id, if it says
+ * nothing else and is not much bigger. A phone doesn't say what is painted.
+ */
+function holderOf(root: Element, element: Element): Element {
+  const { box, text } = element;
+  if (box === undefined) return element;
+  const isAround = (parent: Element): boolean => {
+    const outer = parent.box;
+    if (outer === undefined || parent.id === undefined || !contains(outer, box)) return false;
+    if (outer.height > box.height * 3 || outer.width > box.width + box.height * 4) return false;
+    const inside = allOf(parent);
+    return (
+      inside.includes(element) && inside.every((one) => one.text === undefined || one.text === text)
+    );
+  };
+  // Parents come before their children, so the last one is the closest.
+  return allOf(root).findLast((parent) => parent !== element && isAround(parent)) ?? element;
+}
+
+/** How much of a screen a bar can take, at most. */
+const BAR_SHARE = 0.2;
+
+/**
+ * The bars on top of what scrolls, and what is left between them. An iPhone lists
+ * what went under its title bar as if it could be seen, and doesn't say what is
+ * on top of what. A bar is as wide as the screen, short, and close to its edge.
+ */
+export function barsOf(root: Element, screen: Size): { bars: Element[]; area: Box } {
+  const all = allOf(root);
+  const bars = all.filter((element) => {
+    const { id, box } = element;
+    if (box === undefined || box.width < screen.width * 0.95) return false;
+    if (box.height < 30 || box.height > screen.height * BAR_SHARE) return false;
+    // iOS also lists the shade it draws behind a bar. There is nothing in it.
+    const says = allOf(element).some((one) => one.id !== undefined || one.text !== undefined);
+    if (!says) return false;
+    // The rows of a list can be like that too, but they come with others that have the same id.
+    if (id !== undefined && all.filter((one) => one.id === id).length > 1) return false;
+    const below = screen.height - box.y - box.height;
+    return Math.min(box.y, below) >= 0 && Math.min(box.y, below) < screen.height * 0.1;
+  });
+  let top = 0;
+  let bottom = screen.height;
+  for (const { box } of bars) {
+    if (box === undefined) continue;
+    if (box.y < screen.height / 2) top = Math.max(top, box.y + box.height);
+    else bottom = Math.min(bottom, box.y);
+  }
+  return { bars, area: { x: 0, y: top, width: screen.width, height: bottom - top } };
+}
+
+/**
+ * Where something is on a screen, or an error with what is there instead. With
+ * `hasBars`, what is under them can't be seen.
+ */
+export function findIn(root: Element, at: At, screen: Size, label: string, hasBars = false): Box {
   if (typeof at === 'string') {
     throw new Error(`${label}: "${at}" is a web selector. Here use { id }, { text } or { box }`);
   }
@@ -56,14 +111,22 @@ export function findIn(root: Element, at: At, screen: Size, label: string): Box 
     return { x, y, width, height };
   }
   const elements = allOf(root);
-  const seen = matching(elements, at).flatMap(({ box }) => {
-    const part = box === undefined ? undefined : visible(box, screen);
+  const whole: Box = { x: 0, y: 0, ...screen };
+  const { bars, area } = hasBars ? barsOf(root, screen) : { bars: [], area: whole };
+  const onBars = new Set(bars.flatMap(allOf));
+  const partOf = (element: Element): Box | undefined =>
+    element.box && visible(element.box, onBars.has(element) ? whole : area);
+  const isTight = 'text' in at && (at.tight ?? false);
+  const isText = 'text' in at && !isTight;
+  const seen = matching(elements, at).flatMap((match) => {
+    const element = isText && partOf(match) !== undefined ? holderOf(root, match) : match;
+    const { box } = element;
+    const part = partOf(element);
     if (box === undefined || part === undefined) return [];
-    const whole = part.width >= box.width - 1 && part.height >= box.height - 1;
-    return [{ box: part, whole }];
+    const isWhole = part.width >= box.width - 1 && part.height >= box.height - 1;
+    return [{ box: part, whole: isWhole }];
   });
   // A button and the text inside it both say the same: they are one thing.
-  const isTight = 'text' in at && (at.tight ?? false);
   const single = seen.filter(
     (one, i) =>
       !seen.some((other, j) => {
@@ -73,11 +136,10 @@ export function findIn(root: Element, at: At, screen: Size, label: string): Box 
         return isSame ? j < i : contains(outer.box, inner.box);
       }),
   );
-  const texts = elements.flatMap(({ text, box }) =>
-    text !== undefined && text.trim() !== '' && box !== undefined && visible(box, screen)
-      ? [text.trim()]
-      : [],
-  );
+  const texts = elements.flatMap((element) => {
+    const text = element.text?.trim() ?? '';
+    return text !== '' && partOf(element) !== undefined ? [text] : [];
+  });
   return pickOne(label, at, single, [...new Set(texts)]);
 }
 

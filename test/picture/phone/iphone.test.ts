@@ -1,4 +1,4 @@
-import { mkdtempSync, readFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,7 +26,8 @@ function fakeMac(simulators: { name: string; udid: string; state: string }[]): {
         return Promise.resolve(Buffer.from(JSON.stringify({ devices: { iOS: simulators } })));
       }
       if (question.includes('terminate')) throw new Error('found nothing to terminate');
-      return Promise.resolve(Buffer.from('a picture'));
+      if (question.includes('screenshot')) writeFileSync(args.at(-1) ?? '', 'a picture');
+      return Promise.resolve(Buffer.alloc(0));
     },
   };
 }
@@ -49,7 +50,7 @@ describe('IPhone', () => {
       const { boxes, image } = await phone.capture([{ id: 'send' }]);
       expect(boxes).toEqual([{ x: 20, y: 700, width: 362, height: 40 }]);
       expect(image.toString()).toBe('a picture');
-      expect(mac.asked).toContain('xcrun simctl io AAAA screenshot --type=png -');
+      expect(mac.asked.at(-1)).toMatch(/^xcrun simctl io AAAA screenshot --type=png \/.+\.png$/);
       await expect(phone.run({ waitFor: { id: 'gone' } })).rejects.toThrow(
         /iphone after: before going on, the id "gone" never showed up/,
       );

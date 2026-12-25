@@ -31,7 +31,7 @@ export abstract class Phone implements Device {
   readonly version: Version | undefined;
   readonly size: { width: number; height: number };
   protected readonly target: PhoneTarget;
-  private readonly timeout: number;
+  protected readonly timeout: number;
 
   protected constructor(kind: 'iphone' | 'android', options: PhoneOptions) {
     this.version = options.version;
@@ -53,8 +53,13 @@ export abstract class Phone implements Device {
   abstract open(link: string): Promise<void>;
   abstract close(): Promise<void>;
 
+  /** Where something is on a list of this phone. */
+  protected findOn(list: Element, at: At): Box {
+    return findIn(list, at, this.size, this.label);
+  }
+
   async find(at: At): Promise<Box> {
-    return findIn(await this.list(), at, this.size, this.label);
+    return this.findOn(await this.list(), at);
   }
 
   /** Waits for something to show up. What is wrong with the config is not waited for. */
@@ -63,7 +68,7 @@ export abstract class Phone implements Device {
     for (;;) {
       const list = await this.list();
       try {
-        return { box: findIn(list, at, this.size, this.label), list };
+        return { box: this.findOn(list, at), list };
       } catch (error) {
         const message = error instanceof Error ? error.message : String(error);
         // Several of them are there too: that is enough to go on.
@@ -81,17 +86,14 @@ export abstract class Phone implements Device {
 
   private firstOf(list: Element, at: At): Box {
     const first = typeof at === 'string' || 'box' in at ? at : { ...at, first: true };
-    return findIn(list, first, this.size, this.label);
+    return this.findOn(list, first);
   }
 
   async run(step: Action): Promise<void> {
     if ('click' in step) {
       await this.tap(middleOf((await this.appear(step.click, 'to touch it')).box));
     } else if ('fill' in step) {
-      const { box, list } = await this.appear(step.fill, 'to fill it');
-      const current = allOf(list).find((one) => one.box?.x === box.x && one.box.y === box.y)?.text;
-      await this.tap(middleOf(box));
-      await this.type(step.value, current ?? '');
+      await this.fill(step.fill, step.value);
     } else if ('scrollTo' in step) {
       await this.scrollTo(step.scrollTo);
     } else if ('drag' in step) {
@@ -105,13 +107,30 @@ export abstract class Phone implements Device {
     if (step.waitFor !== undefined) await this.appear(step.waitFor, 'before going on');
   }
 
+  private async fill(at: At, value: string): Promise<void> {
+    const { box, list } = await this.appear(at, 'to fill it');
+    const current = textAt(list, box);
+    await this.tap(middleOf(box));
+    await this.type(value, current);
+    // A field found by what it said can't be found that way any more.
+    if (typeof at === 'string' || !('id' in at)) return;
+    const after = await this.list();
+    const says = textAt(after, this.findOn(after, at));
+    const isAfterOther = says !== value && value !== '' && says.endsWith(value);
+    if (isAfterOther || (says === current && current !== value)) {
+      throw new Error(
+        `${this.label}: "${value}" was typed in ${nameOf(at)}, and it says "${says}"`,
+      );
+    }
+  }
+
   private async scrollTo(at: At): Promise<void> {
     const x = Math.round(this.size.width / 2);
     let last = '';
     for (let i = 0; i < SCROLLS; i++) {
       const list = await this.list();
       try {
-        findIn(list, at, this.size, this.label);
+        this.findOn(list, at);
         return;
       } catch (error) {
         if (!(error instanceof Error) || !error.message.includes('is not on the screen')) return;
@@ -149,12 +168,12 @@ export abstract class Phone implements Device {
       const list = await this.settle();
       const image = await this.screenshot();
       if (JSON.stringify(await this.list()) !== JSON.stringify(list)) continue;
-      return { boxes: things.map((at) => findIn(list, at, this.size, this.label)), image };
+      return { boxes: things.map((at) => this.findOn(list, at)), image };
     }
     throw new Error(`${this.label}: the screen changes while its picture is being taken`);
   }
 
-  record(): void {
+  record(): Promise<void> {
     throw new Error(`${this.label}: a video can only be made on the web for now`);
   }
 
@@ -162,6 +181,17 @@ export abstract class Phone implements Device {
     return Promise.resolve({ frames: [], strokes: [] });
   }
 }
+
+/** What the element with this box says. What is around it can start at the same point. */
+const textAt = (list: Element, box: Box): string =>
+  allOf(list).find(
+    (one) =>
+      one.text !== undefined &&
+      one.box?.x === box.x &&
+      one.box.y === box.y &&
+      one.box.width === box.width &&
+      one.box.height === box.height,
+  )?.text ?? '';
 
 export const middleOf = (box: Box): Point => ({
   x: Math.round(box.x + box.width / 2),
