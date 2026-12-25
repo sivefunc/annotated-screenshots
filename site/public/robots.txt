@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://annotated.joan.engineer/sitemap.xml

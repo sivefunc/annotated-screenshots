@@ -1,8 +1,8 @@
 <div align="center">
 
-[![annotated-screenshots: before and after, with notes. Web, iPhone and Android, from one file.](https://raw.githubusercontent.com/sivefunc/annotated-screenshots/main/docs/banner.png)](https://www.npmjs.com/package/annotated-screenshots)
+[![annotated-screenshots: before and after, with notes. Web, iPhone and Android, from one file.](https://raw.githubusercontent.com/sivefunc/annotated-screenshots/main/docs/banner.png)](https://annotated.joan.engineer)
 
-[npm](https://www.npmjs.com/package/annotated-screenshots) · [Pictures](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/pictures.md) · [Phones](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/phones.md) · [Sheets](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/sheets.md) · [Config](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/config.md) · [Skill](https://github.com/sivefunc/annotated-screenshots/blob/main/skills/annotated-screenshots/SKILL.md) · [Changelog](https://github.com/sivefunc/annotated-screenshots/blob/main/CHANGELOG.md)
+[Website](https://annotated.joan.engineer) · [npm](https://www.npmjs.com/package/annotated-screenshots) · [Pictures](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/pictures.md) · [Phones](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/phones.md) · [Sheets](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/sheets.md) · [Config](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/config.md) · [Skill](https://github.com/sivefunc/annotated-screenshots/blob/main/skills/annotated-screenshots/SKILL.md) · [Changelog](https://github.com/sivefunc/annotated-screenshots/blob/main/CHANGELOG.md)
 
 [![CI](https://github.com/sivefunc/annotated-screenshots/actions/workflows/ci.yml/badge.svg)](https://github.com/sivefunc/annotated-screenshots/actions/workflows/ci.yml)
 [![npm](https://img.shields.io/npm/v/annotated-screenshots?logo=npm&logoColor=white&color=CB3837)](https://www.npmjs.com/package/annotated-screenshots)
@@ -80,7 +80,7 @@ export default defineConfig({
 npx annotated-screenshots annotate.config.ts
 ```
 
-It writes `screenshots/save-needs-a-name.web.png`. To see it work without an app of yours, clone this repo and run `bun run demo:compare`.
+It writes `screenshots/save-needs-a-name.web.png`. To see it work without an app of yours, [try it on the website](https://annotated.joan.engineer/#try), or clone this repo and run `bun run demo:compare`.
 
 ## What it can do
 

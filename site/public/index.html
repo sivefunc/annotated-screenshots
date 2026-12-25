@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>annotated-screenshots: before and after screenshots, with notes</title>
+    <meta name="description" content="Write one file. Get a picture of your app before and after a change, with numbered notes beside each side. For the web, iPhone and Android." />
+    <link rel="canonical" href="https://annotated.joan.engineer/" />
+    <link rel="alternate" type="text/markdown" href="https://annotated.joan.engineer/index.md" />
+    <link rel="describedby" type="text/plain" href="https://annotated.joan.engineer/llms.txt" />
+    <meta property="og:site_name" content="annotated-screenshots" />
+    <meta property="og:title" content="annotated-screenshots: before and after screenshots, with notes" />
+    <meta property="og:description" content="Write one file. Get a picture of your app before and after a change, with numbered notes beside each side. For the web, iPhone and Android." />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://annotated.joan.engineer/" />
+    <meta property="og:image" content="https://annotated.joan.engineer/social.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="annotated-screenshots. Before and after, with notes. Web, iPhone and Android, from one file."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="application/ld+json">
+      {"@context":"https://schema.org","@type":"SoftwareApplication","name":"annotated-screenshots","description":"Write one file. Get a picture of your app before and after a change, with numbered notes beside each side. For the web, iPhone and Android.","url":"https://annotated.joan.engineer/","image":"https://annotated.joan.engineer/social.png","applicationCategory":"DeveloperApplication","operatingSystem":"macOS, Linux, Windows","softwareRequirements":"Node.js 22.12 or newer","license":"https://github.com/sivefunc/annotated-screenshots/blob/main/LICENSE","isAccessibleForFree":true,"offers":{"@type":"Offer","price":"0","priceCurrency":"USD"},"author":{"@type":"Person","name":"Joan García","url":"https://joan.engineer"},"sameAs":["https://github.com/sivefunc/annotated-screenshots","https://www.npmjs.com/package/annotated-screenshots"]}
+    </script>
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
+    <script src="page.js" defer></script>
+  </head>
+  <body>
+    <header class="wrap top">
+      <a class="name" href="/">annotated-screenshots</a>
+      <nav aria-label="Links">
+        <a href="#try">Try it</a>
+        <a href="#start">Start</a>
+        <a href="https://github.com/sivefunc/annotated-screenshots">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="wrap">
+        <div class="head">
+          <h1>Show what <span>changed.</span></h1>
+          <i class="line"></i>
+          <b class="number" aria-hidden="true">1</b>
+          <div>
+            <p>
+              Write once what to open, what to do and what to say. The tool runs your app without
+              the change and with it, and draws the picture: before and after, with notes.
+            </p>
+            <button class="copy" type="button" data-copy="npm i -D annotated-screenshots">
+              <code>npm i -D annotated-screenshots</code>
+            </button>
+          </div>
+        </div>
+
+        <h2 class="unseen">How the file runs, line by line</h2>
+        <div class="player">
+          <div class="pane">
+            <div class="tab">
+              <span>annotate.config.ts</span>
+              <button class="small" type="button">Copy</button>
+            </div>
+            <pre class="code" tabindex="0" aria-label="annotate.config.ts"><div>import <s>{</s> defineConfig <s>}</s> from <q>'annotated-screenshots'</q><s>;</s></div><div> </div><div>export default defineConfig<s>({</s></div><div>  outDir<s>:</s> <q>'screenshots'</q><s>,</s></div><div>  targets<s>:</s> <s>{</s></div><div>    web<s>:</s> <s>{</s></div><div>      <b class="before">before</b><s>:</s> <q>'http://localhost:4310/'</q><s>,</s></div><div>      <b class="after">after</b><s>:</s> <q>'http://localhost:4311/'</q><s>,</s></div><div>      viewport<s>:</s> <s>{</s> width<s>:</s> 390<s>,</s> height<s>:</s> 780 <s>},</s></div><div>    <s>},</s></div><div>  <s>},</s></div><div>  shots<s>:</s> <s>[</s></div><div>    <s>{</s></div><div>      name<s>:</s> <q>'finger-scroll'</q><s>,</s></div><div>      open<s>:</s> <q>'chat?messages=60'</q><s>,</s></div><div>      steps<s>:</s> <s>[</s></div><div>        <s>{</s> waitFor<s>:</s> <s>{</s> id<s>:</s> <q>'messages'</q> <s>}</s> <s>},</s></div><div>        <s>{</s></div><div>          drag<s>:</s> <s>{</s></div><div>            from<s>:</s> <s>[</s><q>'38%'</q><s>,</s> <q>'33%'</q><s>],</s></div><div>            to<s>:</s> <s>[</s><q>'38%'</q><s>,</s> <q>'73%'</q><s>],</s></div><div>            times<s>:</s> 3<s>,</s></div><div>          <s>},</s></div><div>        <s>},</s></div><div>      <s>],</s></div><div>      <b class="before">before</b><s>:</s> <s>[</s></div><div>        <s>{</s></div><div>          at<s>:</s> <s>{</s> text<s>:</s> <q>'See you at six!'</q> <s>},</s></div><div>          note<s>:</s> <q>'Three drags. The list **did not move.**'</q><s>,</s></div><div>        <s>},</s></div><div>      <s>],</s></div><div>      <b class="after">after</b><s>:</s> <s>[</s></div><div>        <s>{</s></div><div>          at<s>:</s> <s>{</s> id<s>:</s> <q>'message'</q><s>,</s> first<s>:</s> true <s>},</s></div><div>          note<s>:</s> <q>'Three drags. **Older messages** came in.'</q><s>,</s></div><div>        <s>},</s></div><div>      <s>],</s></div><div>    <s>},</s></div><div>  <s>],</s></div><div><s>});</s></div></pre>
+          </div>
+          <div>
+            <div class="stage" id="stage"></div>
+            <noscript>
+              <img
+                src="pictures/web.webp"
+                width="1960"
+                height="1326"
+                alt="Two phone screens side by side. Before, three drags leave the last message where it was. After, they bring older messages in"
+              />
+            </noscript>
+            <ol class="legend" aria-label="Notes"></ol>
+            <ol class="say">
+              <li><h3>Your app, without the change</h3><p>You start it, with its data. The tool only opens the address.</p><code class="fact">localhost:4310 answers</code></li>
+<li><h3>And your app with it</h3><p>Your branch, running at the same time on another port.</p><code class="fact">localhost:4311 answers</code></li>
+<li><h3>Both open the same screen</h3><p>It goes at the end of each address, so the two sides start equal.</p><code class="fact">/chat?messages=60 on both</code></li>
+<li><h3>Nothing happens until it is there</h3><p>Without this, the picture could be of a loading screen.</p><code class="fact">"messages" is on both</code></li>
+<li><h3>The same steps on both, at once</h3><p>A finger drags the list down three times, with real touch events.</p><code class="fact">before moved 0 px, after moved 1014 px</code></li>
+<li><h3>Say what to look at</h3><p>It finds the message by its text. Nobody measures pixels.</p><code class="fact">"See you at six!" is at 12, 663</code></li>
+<li><h3>And on the other side</h3><p>"first" takes the top message, whichever it is after the drag.</p><code class="fact">the first message is at 12, 81</code></li>
+<li><h3>That is the picture</h3><p>It goes in your pull request. When the app changes, run the file again.</p><code class="fact">screenshots/finger-scroll.web.png</code></li>
+            </ol>
+          </div>
+          <div class="dock">
+            <button class="play" type="button" aria-label="Pause">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path class="is-play" d="M4 2.5v11l9-5.5z" />
+                <path class="is-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
+              </svg>
+            </button>
+            <div class="rail" role="group" aria-label="Steps"></div>
+          </div>
+          <svg class="wires" aria-hidden="true"></svg>
+        </div>
+      </section>
+
+      <section class="part wrap" id="try">
+        <div class="intro">
+          <h2>Now you. Point at something.</h2>
+          <p>
+            Click anything on this screen. The file writes itself, and each note finds its place
+            with the same code that draws the real pictures.
+          </p>
+        </div>
+        <div class="bench">
+          <div class="views" role="tablist" aria-label="What to look at">
+            <button type="button" role="tab">The picture</button>
+            <button type="button" role="tab">What it reads</button>
+            <button type="button" role="tab">What it tries</button>
+          </div>
+          <div class="stage"></div>
+          <div class="pane">
+            <div class="tab">
+              <span>annotate.config.ts</span>
+              <button class="small" type="button">Copy</button>
+            </div>
+            <div class="writing">
+              <code>notes<s>: [</s></code>
+              <ol></ol>
+              <code><s>],</s></code>
+            </div>
+          </div>
+          <p class="status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="part wrap" id="more">
+        <div class="intro">
+          <h2>One file, many pictures.</h2>
+          <p>The same steps and the same notes, wherever your app runs.</p>
+        </div>
+        <div class="places" role="tablist" aria-label="What it makes"><button type="button" role="tab" id="example-tab-1" aria-controls="example-1">iPhone</button>
+<button type="button" role="tab" id="example-tab-2" aria-controls="example-2">Android</button>
+<button type="button" role="tab" id="example-tab-3" aria-controls="example-3">Video</button>
+<button type="button" role="tab" id="example-tab-4" aria-controls="example-4">Your own images</button>
+<button type="button" role="tab" id="example-tab-5" aria-controls="example-5">A manual</button></div>
+        <article role="tabpanel" id="example-1" aria-labelledby="example-tab-1">
+<div><div class="about"><h3>On an iPhone</h3><p>The shot stays as it was. The tool installs one build, does the steps, and then the other.</p><p>Needs Xcode 27 and a simulator that is on. With an older Xcode, Maestro.</p></div>
+<div class="pane"><pre class="code still"><div>targets<s>:</s> <s>{</s></div><div>  iphone<s>:</s> <s>{</s></div><div>    device<s>:</s> <q>'iPhone 18 Pro'</q><s>,</s></div><div>    app<s>:</s> <q>'com.example.chat'</q><s>,</s></div><div>    url<s>:</s> <q>'example://'</q><s>,</s></div><div class="now">    <b class="before">before</b><s>:</s> <q>'builds/before.app'</q><s>,</s></div><div class="now">    <b class="after">after</b><s>:</s> <q>'builds/after.app'</q><s>,</s></div><div>  <s>},</s></div><div><s>},</s></div></pre></div></div>
+<figure><img src="pictures/iphone.webp" width="1960" height="1326" alt="The same three drags on an iPhone, before and after" loading="lazy" decoding="async"></figure>
+</article>
+<article role="tabpanel" id="example-2" aria-labelledby="example-tab-2">
+<div><div class="about"><h3>On Android</h3><p>Put it next to the others, and one run gives a picture for each place.</p><p>Needs adb, and nothing else.</p></div>
+<div class="pane"><pre class="code still"><div>targets<s>:</s> <s>{</s></div><div>  android<s>:</s> <s>{</s></div><div>    device<s>:</s> <q>'emulator-5554'</q><s>,</s></div><div>    app<s>:</s> <q>'com.example.chat'</q><s>,</s></div><div>    url<s>:</s> <q>'example://'</q><s>,</s></div><div class="now">    <b class="before">before</b><s>:</s> <q>'builds/before.apk'</q><s>,</s></div><div class="now">    <b class="after">after</b><s>:</s> <q>'builds/after.apk'</q><s>,</s></div><div>  <s>},</s></div><div><s>},</s></div></pre></div></div>
+<figure><img src="pictures/android.webp" width="1960" height="1326" alt="The same three drags on Android, before and after" loading="lazy" decoding="async"></figure>
+</article>
+<article role="tabpanel" id="example-3" aria-labelledby="example-tab-3">
+<div><div class="about"><h3>As a video</h3><p>For a change that is about movement. Both sides start each step together.</p><p>Needs ffmpeg.</p></div>
+<div class="pane"><pre class="code still"><div><s>{</s></div><div>  name<s>:</s> <q>'finger-scroll'</q><s>,</s></div><div>  open<s>:</s> <q>'chat?messages=60'</q><s>,</s></div><div>  steps<s>:</s> <s>[</s></div><div>    <s>{</s> waitFor<s>:</s> <s>{</s> id<s>:</s> <q>'messages'</q> <s>}</s> <s>},</s></div><div>    <s>{</s> drag<s>:</s> <s>{</s> from<s>,</s> to<s>,</s> times<s>:</s> 3 <s>}</s> <s>},</s></div><div>  <s>],</s></div><div class="now">  video<s>:</s> <q>'A finger drags the list down three times.'</q><s>,</s></div><div><s>}</s></div></pre></div></div>
+<figure><video src="pictures/video.mp4" width="1960" height="1380" aria-label="The steps as a video, both sides playing at once" muted loop playsinline controls preload="none"></video></figure>
+</article>
+<article role="tabpanel" id="example-4" aria-labelledby="example-tab-4">
+<div><div class="about"><h3>From images you have</h3><p>You already took the pictures? It only adds the notes.</p><p>Needs no server, no phone and no steps.</p></div>
+<div class="pane"><pre class="code still"><div><s>{</s></div><div>  name<s>:</s> <q>'save-button'</q><s>,</s></div><div class="now">  image<s>:</s> <s>{</s></div><div class="now">    <b class="before">before</b><s>:</s> <q>'old-form.png'</q><s>,</s></div><div class="now">    <b class="after">after</b><s>:</s> <q>'new-form.png'</q><s>,</s></div><div>  <s>},</s></div><div>  <b class="before">before</b><s>:</s> <s>[{</s> at<s>:</s> save<s>,</s> note<s>:</s> <q>'Save is **on**…'</q> <s>}],</s></div><div>  <b class="after">after</b><s>:</s> <s>[{</s> at<s>:</s> save<s>,</s> note<s>:</s> <q>'Save is **off**…'</q> <s>}],</s></div><div><s>}</s></div></pre></div></div>
+<figure><img src="pictures/saved.webp" width="1884" height="2102" alt="Two pictures of a form, before and after, each with a note about its Save button" loading="lazy" decoding="async"></figure>
+</article>
+<article role="tabpanel" id="example-5" aria-labelledby="example-tab-5">
+<div><div class="about"><h3>A page for a manual</h3><p>The whole screen, a close-up and a legend. When the app changes, the manual does too.</p><p>Needs the same as the web: Chromium.</p></div>
+<div class="pane"><pre class="code still"><div><s>{</s></div><div>  name<s>:</s> <q>'new-location-form'</q><s>,</s></div><div>  title<s>:</s> <q>'The new location form'</q><s>,</s></div><div>  url<s>:</s> <q>'index.html'</q><s>,</s></div><div>  steps<s>:</s> <s>[{</s> click<s>:</s> <q>'#new-location'</q> <s>}],</s></div><div>  include<s>:</s> <s>[</s><q>'[role="dialog"]'</q><s>],</s></div><div class="now">  callouts<s>:</s> <s>[</s></div><div class="now">    <s>{</s> selector<s>:</s> <q>'#name'</q><s>,</s> text<s>:</s> <q>'The name…'</q> <s>},</s></div><div class="now">    <s>{</s> selector<s>:</s> <q>'#city'</q><s>,</s> text<s>:</s> <q>'The city…'</q> <s>},</s></div><div>  <s>],</s></div><div><s>}</s></div></pre></div></div>
+<figure><img src="pictures/sheet.webp" width="2400" height="1180" alt="The whole screen, a dialog up close with four numbers, and their legend" loading="lazy" decoding="async"></figure>
+</article>
+      </section>
+
+      <section class="part wrap" id="start">
+        <div class="intro"><h2>Start here.</h2></div>
+        <ol class="steps">
+          <li>
+            <b class="number" aria-hidden="true">1</b>
+            <h3>Install it</h3>
+            <button class="copy" type="button" data-copy="npm i -D annotated-screenshots">
+              <code>npm i -D annotated-screenshots</code>
+            </button>
+            <button class="copy" type="button" data-copy="npx playwright install chromium">
+              <code>npx playwright install chromium</code>
+            </button>
+          </li>
+          <li>
+            <b class="number" aria-hidden="true">2</b>
+            <h3>Write your file</h3>
+            <p>
+              Start your app twice, without the change and with it. Then
+              <button class="link" type="button">copy the file above</button> and make it yours, or
+              read <a href="https://github.com/sivefunc/annotated-screenshots/blob/main/docs/pictures.md">every option</a>.
+            </p>
+          </li>
+          <li>
+            <b class="number" aria-hidden="true">3</b>
+            <h3>Run it</h3>
+            <button
+              class="copy"
+              type="button"
+              data-copy="npx annotated-screenshots annotate.config.ts"
+            >
+              <code>npx annotated-screenshots annotate.config.ts</code>
+            </button>
+          </li>
+        </ol>
+        <div class="agent">
+          <div>
+            <h3>Or ask your agent</h3>
+            <p>
+              It comes with a skill for Claude Code, Codex, Gemini CLI, Cursor and others: when a
+              picture is worth it, and how to check it before you send it.
+            </p>
+          </div>
+          <button
+            class="copy"
+            type="button"
+            data-copy="npx skills add sivefunc/annotated-screenshots"
+          >
+            <code>npx skills add sivefunc/annotated-screenshots</code>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>MIT license. Made by <a href="https://joan.engineer">Joan García</a>.</p>
+      <p>
+        <a href="https://github.com/sivefunc/annotated-screenshots#documentation">Docs</a>
+        <a href="https://www.npmjs.com/package/annotated-screenshots">npm</a>
+        <a href="https://github.com/sivefunc/annotated-screenshots">GitHub</a>
+        <a href="llms.txt">llms.txt</a>
+      </p>
+    </footer>
+
+    <dialog aria-label="The picture, bigger"><img alt="" /></dialog>
+  </body>
+</html>
