@@ -11,7 +11,9 @@
  */
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
-import { chromium, type Browser, type BrowserContext, type Page } from 'playwright';
+
+import { type Browser, type BrowserContext, chromium, type Page } from 'playwright';
+
 import type { Box } from './layout.js';
 import type { Config, Session, Shot, ShotResult } from './types.js';
 
@@ -32,16 +34,21 @@ const NAME = /^[A-Za-z0-9_-]+$/;
 
 export function selectShots(config: Config, only: string[] | undefined): Shot[] {
   for (const s of config.shots) {
-    if (!NAME.test(s.name)) throw new Error(`shot name "${s.name}" can only have letters, digits, dashes and underscores`);
+    if (!NAME.test(s.name))
+      throw new Error(
+        `shot name "${s.name}" can only have letters, digits, dashes and underscores`,
+      );
   }
   const names = new Set<string>();
   for (const s of config.shots) {
-    if (names.has(s.name)) throw new Error(`two shots are named "${s.name}": one would overwrite the other`);
+    if (names.has(s.name))
+      throw new Error(`two shots are named "${s.name}": one would overwrite the other`);
     names.add(s.name);
   }
   if (only === undefined) return config.shots;
   const unknown = only.filter((n) => !names.has(n));
-  if (unknown.length > 0) throw new Error(`no shot is named ${unknown.map((n) => `"${n}"`).join(', ')}`);
+  if (unknown.length > 0)
+    throw new Error(`no shot is named ${unknown.map((n) => `"${n}"`).join(', ')}`);
   return config.shots.filter((s) => only.includes(s.name));
 }
 
@@ -136,13 +143,22 @@ function contextOptions(config: Config): Parameters<Browser['newContext']>[0] {
   };
 }
 
-async function runStep(page: Page, shot: Shot, step: NonNullable<Shot['steps']>[number]): Promise<void> {
+async function runStep(
+  page: Page,
+  shot: Shot,
+  step: NonNullable<Shot['steps']>[number],
+): Promise<void> {
   const selector = 'click' in step ? step.click : 'fill' in step ? step.fill : step.scrollTo;
   // What gets scrolled to is not visible yet: there it only has to exist.
-  const target = 'scrollTo' in step ? page.locator(selector).first() : page.locator(selector).filter({ visible: true }).first();
-  await target.waitFor({ state: 'scrollTo' in step ? 'attached' : 'visible', timeout: 15_000 }).catch(() => {
-    throw new Error(`${shot.name}: step "${selector}" never showed up`);
-  });
+  const target =
+    'scrollTo' in step
+      ? page.locator(selector).first()
+      : page.locator(selector).filter({ visible: true }).first();
+  await target
+    .waitFor({ state: 'scrollTo' in step ? 'attached' : 'visible', timeout: 15_000 })
+    .catch(() => {
+      throw new Error(`${shot.name}: step "${selector}" never showed up`);
+    });
   if ('click' in step) await target.click({ timeout: 8_000 });
   else if ('fill' in step) await target.fill(step.value, { timeout: 8_000 });
   else await target.scrollIntoViewIfNeeded({ timeout: 8_000 });
@@ -153,16 +169,27 @@ async function runStep(page: Page, shot: Shot, step: NonNullable<Shot['steps']>[
       .first()
       .waitFor({ state: 'visible', timeout: 15_000 })
       .catch(() => {
-        throw new Error(`${shot.name}: after "${selector}", "${step.waitFor ?? ''}" never showed up`);
+        throw new Error(
+          `${shot.name}: after "${selector}", "${step.waitFor ?? ''}" never showed up`,
+        );
       });
   }
   await page.waitForTimeout(400);
 }
 
-async function captureShot(browser: Browser, config: Config, shot: Shot, sessions: Sessions, rawDir: string): Promise<ShotResult> {
+async function captureShot(
+  browser: Browser,
+  config: Config,
+  shot: Shot,
+  sessions: Sessions,
+  rawDir: string,
+): Promise<ShotResult> {
   const screen = config.viewport ?? DEFAULT_VIEWPORT;
   const state = await sessions.contextState(shot.session);
-  const context = await browser.newContext({ ...contextOptions(config), ...(state === undefined ? {} : { storageState: state }) });
+  const context = await browser.newContext({
+    ...contextOptions(config),
+    ...(state === undefined ? {} : { storageState: state }),
+  });
   await sessions.prepare(shot.session, context);
   const page = await context.newPage();
   try {
@@ -172,7 +199,8 @@ async function captureShot(browser: Browser, config: Config, shot: Shot, session
     const url = new URL(shot.url, config.baseUrl);
     await page.goto(url.href, { waitUntil: 'networkidle' });
     const waitForIt = async (): Promise<void> => {
-      if (shot.waitFor !== undefined) await page.locator(shot.waitFor).first().waitFor({ state: 'visible', timeout: 20_000 });
+      if (shot.waitFor !== undefined)
+        await page.locator(shot.waitFor).first().waitFor({ state: 'visible', timeout: 20_000 });
     };
     await waitForIt();
     if (shot.reload === true) {
@@ -187,12 +215,18 @@ async function captureShot(browser: Browser, config: Config, shot: Shot, session
 
     for (const step of shot.steps ?? []) await runStep(page, shot, step);
 
-    if (shot.callouts.length === 0) throw new Error(`${shot.name}: a shot needs at least one callout`);
+    if (shot.callouts.length === 0)
+      throw new Error(`${shot.name}: a shot needs at least one callout`);
     // Boxes are relative to the viewport: a callout above or below the scroll
     // measures negative. Bring the first one into view, then measure them all
     // together, since any scroll moves every box.
     const first = shot.callouts[0];
-    if (first !== undefined) await page.locator(first.selector).first().scrollIntoViewIfNeeded().catch(() => undefined);
+    if (first !== undefined)
+      await page
+        .locator(first.selector)
+        .first()
+        .scrollIntoViewIfNeeded()
+        .catch(() => undefined);
     await page.waitForTimeout(350);
 
     const calloutRects: Rect[] = [];
@@ -218,7 +252,11 @@ async function captureShot(browser: Browser, config: Config, shot: Shot, session
     // usually the same text somewhere in a header. Without this check the line
     // would point at nothing and nothing would turn red.
     callouts.forEach(({ box }, i) => {
-      const inside = box.x >= 0 && box.y >= 0 && box.x + box.width <= crop.width + 1 && box.y + box.height <= crop.height + 1;
+      const inside =
+        box.x >= 0 &&
+        box.y >= 0 &&
+        box.x + box.width <= crop.width + 1 &&
+        box.y + box.height <= crop.height + 1;
       if (!inside) {
         throw new Error(
           `${shot.name}: "${shot.callouts[i]?.selector ?? `#${i + 1}`}" fell OUTSIDE the close-up. ` +
@@ -244,7 +282,11 @@ async function captureShot(browser: Browser, config: Config, shot: Shot, session
         height: Math.round(crop.height),
       },
     };
-    await writeFile(resolve(rawDir, `${shot.name}.json`), `${JSON.stringify(result, null, 2)}\n`, 'utf8');
+    await writeFile(
+      resolve(rawDir, `${shot.name}.json`),
+      `${JSON.stringify(result, null, 2)}\n`,
+      'utf8',
+    );
     return result;
   } finally {
     await context.close();
@@ -261,7 +303,10 @@ export async function launchBrowser(config: Config): Promise<Browser> {
   });
 }
 
-export async function captureShots(config: Config, options: CaptureOptions = {}): Promise<ShotResult[]> {
+export async function captureShots(
+  config: Config,
+  options: CaptureOptions = {},
+): Promise<ShotResult[]> {
   const baseDir = options.baseDir ?? process.cwd();
   const shots = selectShots(config, options.only);
   const rawDir = resolve(baseDir, config.outDir, 'raw');
@@ -273,7 +318,9 @@ export async function captureShots(config: Config, options: CaptureOptions = {})
     for (const shot of shots) {
       const result = await captureShot(browser, config, shot, sessions, rawDir);
       results.push(result);
-      options.log?.(`captured ${shot.name}: ${result.crop.width}×${result.crop.height}, ${result.callouts.length} callout(s)`);
+      options.log?.(
+        `captured ${shot.name}: ${result.crop.width}×${result.crop.height}, ${result.callouts.length} callout(s)`,
+      );
     }
   } finally {
     await browser.close();

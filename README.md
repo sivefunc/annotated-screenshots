@@ -36,9 +36,15 @@ export default defineConfig({
       steps: [{ click: 'button:has-text("New location")', waitFor: '[role="dialog"]' }],
       include: ['[role="dialog"]'],
       callouts: [
-        { selector: '#name', text: 'The name customers see when they choose where to pick up their order.' },
+        {
+          selector: '#name',
+          text: 'The name customers see when they choose where to pick up their order.',
+        },
         { selector: '#city', text: 'The city, used to sort the list.' },
-        { selector: 'button:has-text("Save location")', text: 'Saves the location and makes it visible right away.' },
+        {
+          selector: 'button:has-text("Save location")',
+          text: 'Saves the location and makes it visible right away.',
+        },
       ],
     },
   ],
@@ -75,35 +81,35 @@ A shot fails with a clear message when a selector matches nothing, when a step n
 
 ## Config
 
-| Option | Default | What it does |
-|---|---|---|
-| `baseUrl` | | What relative `url`s are resolved against. |
-| `outDir` | | Where everything is written, relative to the config file. |
-| `viewport` | `1440×900` | The screen size of every shot. |
-| `deviceScaleFactor` | `2` | Keeps text sharp when a sheet is printed or zoomed. |
-| `locale`, `timezoneId` | the system's | Dates and times as your users see them. |
-| `displayDomain` | `baseUrl`'s host | What the window's address bar reads. |
-| `hide` | | Selectors hidden before capturing, like a dev-mode badge or a cookie banner. |
-| `beforeShot` | | `(page, shot) => Promise<void>`, run on every page before the steps. |
-| `sessions` | | Named ways to log in. See below. |
-| `browser` | Playwright's Chromium | `executablePath`, `channel` or `headless`. |
-| `labels.closeUp` | `Close-up` | The text on the highlighted area and above the close-up. |
+| Option                 | Default               | What it does                                                                 |
+| ---------------------- | --------------------- | ---------------------------------------------------------------------------- |
+| `baseUrl`              |                       | What relative `url`s are resolved against.                                   |
+| `outDir`               |                       | Where everything is written, relative to the config file.                    |
+| `viewport`             | `1440×900`            | The screen size of every shot.                                               |
+| `deviceScaleFactor`    | `2`                   | Keeps text sharp when a sheet is printed or zoomed.                          |
+| `locale`, `timezoneId` | the system's          | Dates and times as your users see them.                                      |
+| `displayDomain`        | `baseUrl`'s host      | What the window's address bar reads.                                         |
+| `hide`                 |                       | Selectors hidden before capturing, like a dev-mode badge or a cookie banner. |
+| `beforeShot`           |                       | `(page, shot) => Promise<void>`, run on every page before the steps.         |
+| `sessions`             |                       | Named ways to log in. See below.                                             |
+| `browser`              | Playwright's Chromium | `executablePath`, `channel` or `headless`.                                   |
+| `labels.closeUp`       | `Close-up`            | The text on the highlighted area and above the close-up.                     |
 
 Each shot:
 
-| Option | What it does |
-|---|---|
-| `name` | File name. Letters, digits, dashes and underscores. |
-| `url` | Relative to `baseUrl`, or absolute. |
-| `title` | The sheet's title. |
-| `session` | Which session to log in with. |
-| `waitFor` | A selector that has to be visible before anything happens. |
-| `reload` | Load the page once more, for what changes just by visiting it. |
-| `steps` | `{ click }`, `{ fill, value }` or `{ scrollTo }`, each with an optional `waitFor`. |
-| `callouts` | `{ selector, text }`: what gets a number, and its legend. |
-| `include` | Selectors that go in the close-up without a number. |
-| `padding` | Space around the close-up, in px. `16` by default. |
-| `displayPath` | The path in the address bar. Local files show only their file name. |
+| Option        | What it does                                                                       |
+| ------------- | ---------------------------------------------------------------------------------- |
+| `name`        | File name. Letters, digits, dashes and underscores.                                |
+| `url`         | Relative to `baseUrl`, or absolute.                                                |
+| `title`       | The sheet's title.                                                                 |
+| `session`     | Which session to log in with.                                                      |
+| `waitFor`     | A selector that has to be visible before anything happens.                         |
+| `reload`      | Load the page once more, for what changes just by visiting it.                     |
+| `steps`       | `{ click }`, `{ fill, value }` or `{ scrollTo }`, each with an optional `waitFor`. |
+| `callouts`    | `{ selector, text }`: what gets a number, and its legend.                          |
+| `include`     | Selectors that go in the close-up without a number.                                |
+| `padding`     | Space around the close-up, in px. `16` by default.                                 |
+| `displayPath` | The path in the address bar. Local files show only their file name.                |
 
 Selectors are [Playwright selectors](https://playwright.dev/docs/other-locators): `#id`, `text=Save`, `button:has-text("Save")`, `[role="dialog"]`. Add `>> xpath=..` to point at an element's parent.
 

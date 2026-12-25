@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { numberInReadingOrder, placeMarkers, type Figure, type Marker } from '../src/layout.js';
+
+import { type Figure, type Marker, numberInReadingOrder, placeMarkers } from '../src/layout.js';
 
 const FIGURE: Figure = {
   cropWidth: 1080,
@@ -16,11 +17,17 @@ function present<T>(value: T | undefined, what: string): T {
 }
 
 const marker = (markers: Marker[], number: number): Marker =>
-  present(markers.find((m) => m.number === number), `marker ${number}`);
+  present(
+    markers.find((m) => m.number === number),
+    `marker ${number}`,
+  );
 
 describe('placeMarkers', () => {
   it('puts a box from the left half on the left, ending at its edge', () => {
-    const { markers } = placeMarkers([{ number: 1, box: { x: 21, y: 380, width: 512, height: 37 } }], FIGURE);
+    const { markers } = placeMarkers(
+      [{ number: 1, box: { x: 21, y: 380, width: 512, height: 37 } }],
+      FIGURE,
+    );
     const m = marker(markers, 1);
     expect(m.side).toBe('left');
     expect(m.toX).toBeCloseTo(((21 - 4) / 1080) * 100, 4);
@@ -28,14 +35,20 @@ describe('placeMarkers', () => {
   });
 
   it('puts a box from the right half on the right', () => {
-    const { markers } = placeMarkers([{ number: 1, box: { x: 871, y: 130, width: 178, height: 27 } }], FIGURE);
+    const { markers } = placeMarkers(
+      [{ number: 1, box: { x: 871, y: 130, width: 178, height: 27 } }],
+      FIGURE,
+    );
     const m = marker(markers, 1);
     expect(m.side).toBe('right');
     expect(m.toX).toBeCloseTo(((871 + 178 + 4) / 1080) * 100, 4);
   });
 
   it('starts the line outside the image, at the marker', () => {
-    const { markers } = placeMarkers([{ number: 1, box: { x: 21, y: 300, width: 100, height: 20 } }], FIGURE);
+    const { markers } = placeMarkers(
+      [{ number: 1, box: { x: 21, y: 300, width: 100, height: 20 } }],
+      FIGURE,
+    );
     const m = marker(markers, 1);
     expect(m.fromX).toBeCloseTo((-(44 - 9.5) / 808) * 100, 4);
     expect(m.fromX).toBeLessThan(0);
@@ -46,7 +59,10 @@ describe('placeMarkers', () => {
       { x: 21, y: 380, width: 512, height: 37 },
       { x: 23, y: 420, width: 807, height: 15 },
     ];
-    const { markers } = placeMarkers(boxes.map((box, i) => ({ number: i + 1, box })), FIGURE);
+    const { markers } = placeMarkers(
+      boxes.map((box, i) => ({ number: i + 1, box })),
+      FIGURE,
+    );
     const drawnHeight = (FIGURE.cropHeight / FIGURE.cropWidth) * FIGURE.drawnWidth;
     const minimumGap = ((2 * FIGURE.markerRadius + 4) / drawnHeight) * 100;
     const first = marker(markers, 1);
@@ -63,7 +79,10 @@ describe('placeMarkers', () => {
       { x: 21, y: 300, width: 200, height: 20 },
       { x: 900, y: 305, width: 150, height: 20 },
     ];
-    const { markers } = placeMarkers(boxes.map((box, i) => ({ number: i + 1, box })), FIGURE);
+    const { markers } = placeMarkers(
+      boxes.map((box, i) => ({ number: i + 1, box })),
+      FIGURE,
+    );
     expect(marker(markers, 1).markerY).toBeCloseTo(marker(markers, 1).toY, 4);
     expect(marker(markers, 2).markerY).toBeCloseTo(marker(markers, 2).toY, 4);
   });
@@ -74,7 +93,10 @@ describe('placeMarkers', () => {
       { x: 20, y: 566, width: 100, height: 8 },
       { x: 20, y: 572, width: 100, height: 8 },
     ];
-    const placement = placeMarkers(boxes.map((box, i) => ({ number: i + 1, box })), FIGURE);
+    const placement = placeMarkers(
+      boxes.map((box, i) => ({ number: i + 1, box })),
+      FIGURE,
+    );
     expect(placement.bottomPadding).toBeGreaterThan(0);
     const lowest = Math.max(...placement.markers.map((m) => m.markerY));
     expect(lowest).toBeLessThanOrEqual(100 + placement.bottomPadding);
@@ -92,7 +114,10 @@ describe('placeMarkers', () => {
     const search = { x: 20, y: 20, width: 260, height: 36 };
     const button = { x: 300, y: 20, width: 110, height: 36 };
     const { markers } = placeMarkers(
-      [{ number: 1, box: search }, { number: 2, box: button }],
+      [
+        { number: 1, box: search },
+        { number: 2, box: button },
+      ],
       { ...FIGURE, cropWidth: 1180, cropHeight: 76 },
     );
     expect(marker(markers, 1).side).toBe('left');
@@ -127,7 +152,10 @@ describe('placeMarkers', () => {
       { x: 23, y: 420, width: 807, height: 15 },
       { x: 23, y: 72, width: 1034, height: 40 },
     ];
-    const { markers } = placeMarkers(boxes.map((box, i) => ({ number: i + 1, box })), FIGURE);
+    const { markers } = placeMarkers(
+      boxes.map((box, i) => ({ number: i + 1, box })),
+      FIGURE,
+    );
     expect(markers.map((m) => m.number).sort()).toEqual([1, 2, 3]);
   });
 });

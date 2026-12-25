@@ -4,6 +4,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';
+
 import { beforeAll, describe, expect, it } from 'vitest';
 
 const ROOT = fileURLToPath(new URL('../', import.meta.url));
@@ -16,7 +17,10 @@ const FIXTURES = new URL('./fixtures/', import.meta.url).href;
  */
 function project(type: 'module' | 'commonjs'): string {
   const dir = mkdtempSync(join(tmpdir(), `annotated-screenshots-${type}-`));
-  writeFileSync(join(dir, 'package.json'), JSON.stringify({ name: 'someone-elses-app', private: true, type }));
+  writeFileSync(
+    join(dir, 'package.json'),
+    JSON.stringify({ name: 'someone-elses-app', private: true, type }),
+  );
   mkdirSync(join(dir, 'node_modules'));
   symlinkSync(ROOT, join(dir, 'node_modules', 'annotated-screenshots'), 'dir');
   writeFileSync(
@@ -35,14 +39,23 @@ export default defineConfig({
 
 describe('installed in another project', () => {
   beforeAll(() => {
-    execFileSync(join(ROOT, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.build.json'], { cwd: ROOT });
+    execFileSync(join(ROOT, 'node_modules', '.bin', 'tsc'), ['-p', 'tsconfig.build.json'], {
+      cwd: ROOT,
+    });
   });
 
   // `npm init` writes "type": "commonjs": there tsx turns the config's import
   // into a require, which an `exports` with only an "import" condition refuses.
-  it.each(['commonjs', 'module'] as const)('runs a config that imports the package in a %s project', async (type) => {
-    const dir = project(type);
-    await promisify(execFile)(process.execPath, [join(ROOT, 'dist', 'cli.js'), 'annotate.config.ts'], { cwd: dir });
-    expect(readdirSync(join(dir, 'screenshots'))).toContain('page.png');
-  });
+  it.each(['commonjs', 'module'] as const)(
+    'runs a config that imports the package in a %s project',
+    async (type) => {
+      const dir = project(type);
+      await promisify(execFile)(
+        process.execPath,
+        [join(ROOT, 'dist', 'cli.js'), 'annotate.config.ts'],
+        { cwd: dir },
+      );
+      expect(readdirSync(join(dir, 'screenshots'))).toContain('page.png');
+    },
+  );
 });

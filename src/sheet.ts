@@ -5,8 +5,9 @@
 import { readFile, rm, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { launchBrowser } from './capture.js';
-import { GUTTER, MARKER_RADIUS, STYLES, closeUpHtml, escapeHtml, windowHtml } from './draw.js';
+import { closeUpHtml, escapeHtml, GUTTER, MARKER_RADIUS, STYLES, windowHtml } from './draw.js';
 import type { Config, ShotResult } from './types.js';
 
 const SHEET_WIDTH = 1200;
@@ -25,11 +26,19 @@ export function layoutFor(crop: { width: number; height: number }): Layout {
   // Never more than twice the real size: past that the screenshot turns to mush.
   if (aspect >= 3) {
     const windowWidth = 720;
-    return { kind: 'stacked', windowWidth, drawnWidth: Math.round(Math.min(2 * crop.width, SHEET_WIDTH - 2 * PAD - 2 * CARD_PAD)) };
+    return {
+      kind: 'stacked',
+      windowWidth,
+      drawnWidth: Math.round(Math.min(2 * crop.width, SHEET_WIDTH - 2 * PAD - 2 * CARD_PAD)),
+    };
   }
   const windowWidth = 560;
   const column = SHEET_WIDTH - 2 * PAD - windowWidth - GAP - 2 * CARD_PAD;
-  return { kind: 'side', windowWidth, drawnWidth: Math.round(Math.min(2 * crop.width, column, 560 * aspect)) };
+  return {
+    kind: 'side',
+    windowWidth,
+    drawnWidth: Math.round(Math.min(2 * crop.width, column, 560 * aspect)),
+  };
 }
 
 const SHEET_STYLES = `
@@ -47,7 +56,13 @@ export type SheetImages = { full: string; crop: string };
 
 export function sheetHtml(
   result: ShotResult,
-  o: { domain: string; closeUpLabel: string; images: SheetImages; title?: string; formatText?: (text: string) => string },
+  o: {
+    domain: string;
+    closeUpLabel: string;
+    images: SheetImages;
+    title?: string;
+    formatText?: (text: string) => string;
+  },
 ): string {
   const layout = layoutFor(result.crop);
   const window = windowHtml({
@@ -99,7 +114,11 @@ export function displayDomainOf(config: Config): string {
  * shot still has the same number of callouts: fixing a typo in a legend does not
  * need a new capture.
  */
-export async function renderSheets(config: Config, results: ShotResult[], options: RenderOptions = {}): Promise<string[]> {
+export async function renderSheets(
+  config: Config,
+  results: ShotResult[],
+  options: RenderOptions = {},
+): Promise<string[]> {
   const baseDir = options.baseDir ?? process.cwd();
   const outDir = resolve(baseDir, config.outDir);
   const rawDir = resolve(outDir, 'raw');
@@ -107,15 +126,26 @@ export async function renderSheets(config: Config, results: ShotResult[], option
   const browser = await launchBrowser(config);
   const written: string[] = [];
   try {
-    const page = await browser.newPage({ viewport: { width: SHEET_WIDTH, height: 900 }, deviceScaleFactor: config.deviceScaleFactor ?? 2 });
+    const page = await browser.newPage({
+      viewport: { width: SHEET_WIDTH, height: 900 },
+      deviceScaleFactor: config.deviceScaleFactor ?? 2,
+    });
     for (const result of results) {
       const shot = shots.get(result.name);
       const sameCallouts = shot !== undefined && shot.callouts.length === result.callouts.length;
       if (shot !== undefined && !sameCallouts) {
-        options.log?.(`${result.name}: the config now has ${shot.callouts.length} callout(s) and the capture ${result.callouts.length}; using the captured texts. Capture it again.`);
+        options.log?.(
+          `${result.name}: the config now has ${shot.callouts.length} callout(s) and the capture ${result.callouts.length}; using the captured texts. Capture it again.`,
+        );
       }
       const current: ShotResult = sameCallouts
-        ? { ...result, callouts: result.callouts.map((c, i) => ({ box: c.box, text: shot.callouts[i]?.text ?? c.text })) }
+        ? {
+            ...result,
+            callouts: result.callouts.map((c, i) => ({
+              box: c.box,
+              text: shot.callouts[i]?.text ?? c.text,
+            })),
+          }
         : result;
       const html = sheetHtml(current, {
         domain: displayDomainOf(config),
@@ -144,7 +174,11 @@ export async function renderSheets(config: Config, results: ShotResult[], option
 }
 
 /** The results of an earlier capture, from `<outDir>/raw/<name>.json`. */
-export async function readResults(config: Config, names: string[], baseDir = process.cwd()): Promise<ShotResult[]> {
+export async function readResults(
+  config: Config,
+  names: string[],
+  baseDir = process.cwd(),
+): Promise<ShotResult[]> {
   const rawDir = resolve(baseDir, config.outDir, 'raw');
   return Promise.all(
     names.map(async (name) => {

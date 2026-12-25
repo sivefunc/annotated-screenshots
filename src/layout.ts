@@ -59,7 +59,9 @@ export function sideFor(box: Box, cropWidth: number, others: Box[]): 'left' | 'r
   const centerX = ((box.x + box.width / 2) / cropWidth) * 100;
   const preferred = centerX > HALF ? 'right' : 'left';
   const other = preferred === 'left' ? 'right' : 'left';
-  return crossesAnother(preferred, box, others) && !crossesAnother(other, box, others) ? other : preferred;
+  return crossesAnother(preferred, box, others) && !crossesAnother(other, box, others)
+    ? other
+    : preferred;
 }
 
 /**

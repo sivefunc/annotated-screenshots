@@ -2,7 +2,9 @@ import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+
 import { describe, expect, it } from 'vitest';
+
 import demo from '../examples/demo/annotate.config.js';
 import { defineConfig, run, type ShotResult } from '../src/index.js';
 
@@ -15,11 +17,16 @@ function pngSize(file: string): { width: number; height: number } {
 describe('end to end', () => {
   it('captures the demo and writes one sheet per shot', async () => {
     const out = mkdtempSync(join(tmpdir(), 'annotated-screenshots-'));
-    const sheets = await run({ ...demo, outDir: out }, { baseDir: fileURLToPath(new URL('../examples/demo/', import.meta.url)) });
+    const sheets = await run(
+      { ...demo, outDir: out },
+      { baseDir: fileURLToPath(new URL('../examples/demo/', import.meta.url)) },
+    );
     expect(sheets).toHaveLength(3);
     for (const sheet of sheets) expect(pngSize(sheet).width).toBe(2400);
 
-    const form = JSON.parse(readFileSync(join(out, 'raw', 'new-location-form.json'), 'utf8')) as ShotResult;
+    const form = JSON.parse(
+      readFileSync(join(out, 'raw', 'new-location-form.json'), 'utf8'),
+    ) as ShotResult;
     expect(form.path).toBe('/locations');
     expect(form.callouts).toHaveLength(4);
     for (const { box } of form.callouts) {
@@ -35,7 +42,9 @@ describe('end to end', () => {
     const edited = {
       ...demo,
       outDir: out,
-      shots: demo.shots.map((s) => (s.name === 'new-location-button' ? { ...s, url: 'nothing-here.html' } : s)),
+      shots: demo.shots.map((s) =>
+        s.name === 'new-location-button' ? { ...s, url: 'nothing-here.html' } : s,
+      ),
     };
     // The URL now points at nothing: this only works if the app is not opened again.
     const sheets = await run(edited, { baseDir, only: ['new-location-button'], sheetsOnly: true });
