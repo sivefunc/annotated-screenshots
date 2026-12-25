@@ -6,7 +6,7 @@
 - They run on the web, on Android with only `adb`, and on an iPhone simulator with Maestro.
 - They can be made from images you already have, or from a finished Trazo run.
 - `video` writes a video of the steps too, with both sides playing at once.
-- `--side before` and `--side after`, for apps that can't run twice at once.
+- `--side before` and `--side after`, for apps that can't run twice at once. `--on iphone`, for phones that can't be on at the same time.
 - The lines and the frame of a sheet go around the text of the screenshot. A line used to be able to strike it through.
 - What could not be avoided is printed, note by note. `--strict` makes it an error.
 - An unknown option in the command is now an error. It used to be ignored.
