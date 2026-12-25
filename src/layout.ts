@@ -75,7 +75,7 @@ export function sideFor(box: Box, cropWidth: number, others: Box[]): 'left' | 'r
 export function numberInReadingOrder(boxes: Box[]): Target[] {
   return [...boxes]
     .map((box, order) => ({ box, order }))
-    .sort((a, b) => {
+    .toSorted((a, b) => {
       // Same ROW is decided by the center, not the top edge: in a row, a tall
       // pill starts higher than the small label next to it, and comparing `y`
       // put the one on the right first.
@@ -120,7 +120,7 @@ export function placeMarkers(targets: Target[], figure: Figure): Placement {
   const markers: Marker[] = [];
   let lowest = 0;
   for (const side of ['left', 'right'] as const) {
-    const onSide = withSide.filter((m) => m.side === side).sort((a, b) => a.toY - b.toY);
+    const onSide = withSide.filter((m) => m.side === side).toSorted((a, b) => a.toY - b.toY);
     let previous: number | undefined;
     for (const m of onSide) {
       const markerY = previous === undefined ? m.toY : Math.max(m.toY, previous + minimumGap);

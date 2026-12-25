@@ -156,7 +156,7 @@ describe('placeMarkers', () => {
       boxes.map((box, i) => ({ number: i + 1, box })),
       FIGURE,
     );
-    expect(markers.map((m) => m.number).sort()).toEqual([1, 2, 3]);
+    expect(markers.map((m) => m.number).toSorted((a, b) => a - b)).toEqual([1, 2, 3]);
   });
 });
 
