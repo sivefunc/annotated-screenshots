@@ -43,6 +43,17 @@ describe('one version', () => {
     await expect(take({ notes: [note] }, web())).rejects.toThrow(message);
   });
 
+  it('takes what can be seen before something hidden with that exact text', async () => {
+    const { dir } = await take(
+      {
+        steps: [{ click: { text: 'New one' } }],
+        notes: [{ at: { text: 'New one' }, note: 'The button, and not the hidden title.' }],
+      },
+      web(),
+    );
+    expect(readCapture(dir, 'form.web').boxes['{"text":"New one"}']?.height).toBeGreaterThan(30);
+  });
+
   it('refuses to point at what a dialog covers', async () => {
     await expect(take({ steps: [{ click: { id: 'ask' } }], notes: [save] }, web())).rejects.toThrow(
       /something is on top of the id "save"/,

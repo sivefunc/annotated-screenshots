@@ -32,6 +32,11 @@ describe('findIn', () => {
     expect(findIn(list, { text: 'draft' }, screen, 'ios').y).toBe(0);
   });
 
+  it('takes what can be seen before something off the screen with that exact text', () => {
+    const list = root(leaf('New', at(0, 900, 50, 20)), leaf('+ New', at(0, 10, 50, 20)));
+    expect(findIn(list, { text: 'New' }, screen, 'ios').y).toBe(10);
+  });
+
   it('only sees what is on the screen, and says what is there', () => {
     const list = root(leaf('Below', at(0, 900, 50, 20)), leaf('Here', at(0, 10, 50, 20)));
     expect(() => findIn(list, { text: 'Below' }, screen, 'android before')).toThrow(

@@ -3,7 +3,7 @@ import type { Browser, BrowserContextOptions, CDPSession, Locator, Page } from '
 
 import type { Box } from '../layout.js';
 import { type Device, linkTo, nameOf, pickOne, pointOf } from './device.js';
-import { measure, textsOnScreen } from './in-page.js';
+import { type Match, measure, textsOnScreen } from './in-page.js';
 import { Recorder, type Recording } from './recording.js';
 import type { Action, At, Drag, Version, WebTarget } from './types.js';
 
@@ -117,18 +117,20 @@ export class WebDevice implements Device {
     throw new Error(`${this.label}: ${nameOf(at)} can't be waited for or clicked`);
   }
 
-  /** By the exact text if it is there. If not, by a part of it. */
-  private async matching(at: At): Promise<Locator> {
-    const exact = this.locate(at);
-    if (typeof at === 'string' || !('text' in at) || (await exact.count()) > 0) return exact;
-    return this.locate(at, false);
+  /** The ways to look for something, in order: a text can be all that something says, or a part of it. */
+  private waysTo(at: At): Locator[] {
+    const isText = typeof at !== 'string' && 'text' in at;
+    return isText ? [this.locate(at), this.locate(at, false)] : [this.locate(at)];
   }
 
   private async visible(at: At, why: string): Promise<Locator> {
     const deadline = Date.now() + this.timeout;
     while (Date.now() < deadline) {
-      const target = (await this.matching(at)).filter({ visible: true }).first();
-      if ((await target.count()) > 0) return target;
+      // What is hidden doesn't count: a closed dialog can have that same text.
+      for (const way of this.waysTo(at)) {
+        const target = way.filter({ visible: true }).first();
+        if ((await target.count()) > 0) return target;
+      }
       await this.page.waitForTimeout(100);
     }
     throw new Error(`${this.label}: ${why}, ${nameOf(at)} never showed up`);
@@ -144,7 +146,8 @@ export class WebDevice implements Device {
       await field.fill(step.value, { timeout: this.timeout });
     } else if ('scrollTo' in step) {
       // It is not visible yet: there it only has to exist.
-      const target = (await this.matching(step.scrollTo)).first();
+      const [exact = this.locate(step.scrollTo), part = exact] = this.waysTo(step.scrollTo);
+      const target = ((await exact.count()) > 0 ? exact : part).first();
       await target.scrollIntoViewIfNeeded({ timeout: this.timeout }).catch(() => {
         throw new Error(`${this.label}: ${nameOf(step.scrollTo)} is not there to scroll to`);
       });
@@ -230,9 +233,11 @@ export class WebDevice implements Device {
     }
     const ofText =
       typeof at === 'string' || !('text' in at) ? undefined : at.tight ? 'tight' : 'around';
-    const matches = await (
-      await this.matching(at)
-    ).evaluateAll(measure, ofText as 'around' | undefined);
+    let matches: Match[] = [];
+    for (const way of this.waysTo(at)) {
+      matches = await way.evaluateAll(measure, ofText as 'around' | undefined);
+      if (matches.length > 0) break;
+    }
     const clear = matches.filter((match) => !match.covered);
     if (clear.length === 0 && matches.length > 0) {
       throw new Error(`${this.label}: something is on top of ${nameOf(at)}`);

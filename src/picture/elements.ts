@@ -37,12 +37,17 @@ function visible(box: Box, area: Box): Box | undefined {
   return width < 1 || height < 1 ? undefined : { x, y, width, height };
 }
 
-function matching(elements: Element[], at: Exclude<At, string>): Element[] {
+/** What says exactly a text and can be seen, or if nothing does, what has it as a part. */
+function matching(
+  elements: Element[],
+  at: Exclude<At, string>,
+  isSeen: (element: Element) => boolean,
+): Element[] {
   if ('id' in at) return elements.filter((element) => element.id === at.id);
   if (!('text' in at)) return [];
   const wanted = plain(at.text);
   const exact = elements.filter((element) => plain(element.text ?? '') === wanted);
-  if (exact.length > 0) return exact;
+  if (exact.some(isSeen)) return exact;
   return elements.filter((element) => plain(element.text ?? '').includes(wanted));
 }
 
@@ -118,7 +123,8 @@ export function findIn(root: Element, at: At, screen: Size, label: string, hasBa
     element.box && visible(element.box, onBars.has(element) ? whole : area);
   const isTight = 'text' in at && (at.tight ?? false);
   const isText = 'text' in at && !isTight;
-  const seen = matching(elements, at).flatMap((match) => {
+  const isSeen = (element: Element): boolean => partOf(element) !== undefined;
+  const seen = matching(elements, at, isSeen).flatMap((match) => {
     const element = isText && partOf(match) !== undefined ? holderOf(root, match) : match;
     const { box } = element;
     const part = partOf(element);
