@@ -67,7 +67,7 @@ describe('what the config says', () => {
   it.each([
     [{ notes: [save] }, /its notes go in `before` and `after`/],
     [{ before: [] }, /at least one note/],
-    [{ on: [], before: [save] }, /no `targets`/],
+    [{ on: [], before: [save] }, /it needs an `image`, or `targets`/],
   ])('refuses %j', async (picture, message) => {
     await expect(take(picture)).rejects.toThrow(message);
   });

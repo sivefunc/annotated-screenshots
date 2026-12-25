@@ -123,6 +123,7 @@ It writes `screenshots/finger-scroll.web.png`. To see it run in this repo: `bun 
 | Option            | What it does                                                                                  |
 | ----------------- | --------------------------------------------------------------------------------------------- |
 | `name`            | File name: `<name>.<target>.png`.                                                             |
+| `image`           | An image you already have, instead of running the app. See below.                             |
 | `open`            | What goes after the target's address.                                                         |
 | `on`              | The only targets it runs on, like `['web']`. All of them by default.                          |
 | `steps`           | See below.                                                                                    |
@@ -144,6 +145,38 @@ What a note points at, in `at`:
 It has to be on the screen, and only once: if not, the shot fails and lists where it is, or what is on the screen instead. `first: true` takes the top one. A note can also have `pad`, for more space around it, and `boxFrom: 'after'`, to mark on one side where something of the other is missing.
 
 The steps are `{ waitFor }`, `{ click }`, `{ fill, value }`, `{ scrollTo }`, `{ drag }` and `{ wheel }`. `drag` is a finger and `wheel` is the wheel of a mouse, and never one for the other: a page can listen to one and not the other. `drag` needs Chromium.
+
+### Images you already have
+
+For a version that can't run any more, a design, or a screenshot someone sent you. No server and no `targets`:
+
+```ts
+const saveButton = { box: [592, 470, 240, 74] } as const;
+
+{
+  name: 'save-button',
+  image: { before: 'old-form.png', after: 'new-form.png' },
+  before: [{ at: saveButton, note: 'Save worked with **no name.**' }],
+  after: [{ at: saveButton, note: 'Save is **off** until there is a name.' }],
+}
+```
+
+An image doesn't know where its button is, so the box is in numbers: left, top, width and height, in px of the image. With a single image, `image` is just its path and the notes go in `notes`. It can be anything a browser opens: PNG, JPEG, WebP.
+
+Two kinds of image do know where things are, and there `{ id }` and `{ text }` work:
+
+- **One this tool captured**, in `raw/`, for whatever its notes pointed at.
+- **A screen of a finished [Trazo](https://github.com/sivefunc/trazo) run**, on a phone or on the web: `image: { trazo: '.trazo/local', screen: 'home', platform: 'ios' }`. It takes the last run that has it, or the one in `run`. It needs Node 22.13.
+
+### When both versions can't run at once
+
+```sh
+npx annotated-screenshots annotate.config.ts --side before
+# change the version of the app, and then:
+npx annotated-screenshots annotate.config.ts --side after
+```
+
+The first run keeps its side, and the second one draws both. It says when the other side was taken.
 
 ## How a sheet is built
 

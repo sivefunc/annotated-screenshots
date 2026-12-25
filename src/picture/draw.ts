@@ -74,7 +74,13 @@ async function measureNotes(tab: Page, panels: Panel[], noteWidth: number): Prom
   return panels.map((panel) => heights.splice(0, panel.notes.length));
 }
 
-type DrawnPanel = { panel: Panel; width: number; height: number; notes: PlacedNote[] };
+type DrawnPanel = {
+  panel: Panel;
+  scale: number;
+  width: number;
+  height: number;
+  notes: PlacedNote[];
+};
 type Attempt = { layout: Layout; panels: DrawnPanel[]; problems: Problem[] };
 
 function attempt(panels: Panel[], layout: Layout, heights: number[][]): Attempt {
@@ -83,7 +89,7 @@ function attempt(panels: Panel[], layout: Layout, heights: number[][]): Attempt 
   let count = 0;
   const drawn = panels.map((panel, i): DrawnPanel => {
     const { view, size, pixels } = panel;
-    const { scale } = layout;
+    const scale = layout.scales[i] ?? 1;
     const width = Math.round(view.width * scale);
     const height = Math.round(view.height * scale);
     const density = pixels.width / size.width;
@@ -112,7 +118,7 @@ function attempt(panels: Panel[], layout: Layout, heights: number[][]): Attempt 
     count += placed.notes.length;
     taken.push(...placed.notes.map((note) => note.color));
     problems.push(...placed.problems);
-    return { panel, width, height, notes: placed.notes };
+    return { panel, scale, width, height, notes: placed.notes };
   });
   return { layout, panels: drawn, problems };
 }
@@ -151,9 +157,9 @@ function columnHtml(drawn: DrawnPanel, side: Side, noteWidth: number): string {
 }
 
 function panelHtml(drawn: DrawnPanel, layout: Layout, heights: number[]): string {
-  const { panel, width, height, notes } = drawn;
+  const { panel, scale, width, height, notes } = drawn;
   const { view, size } = panel;
-  const { scale, noteWidth } = layout;
+  const { noteWidth } = layout;
   // Notes that don't fit beside the screen go on below it.
   const lowest = Math.max(height, ...notes.map((note, i) => note.top + (heights[i] ?? 0)));
   const image = `<img alt="" src="${panel.source}" style="left:${px(-view.x * scale)};top:${px(-view.y * scale)};width:${px(size.width * scale)};height:${px(size.height * scale)}">`;
@@ -182,7 +188,10 @@ export async function drawPicture(
   try {
     const tab = await context.newPage();
     let best: { attempt: Attempt; heights: number[][] } | undefined;
-    for (const layout of layoutsFor(panels.map((panel) => panel.view))) {
+    const [first] = panels;
+    const alike = panels.every((panel) => panel.size.width === first?.size.width);
+    const views = panels.map((panel) => panel.view);
+    for (const layout of layoutsFor(views, alike)) {
       const heights = await measureNotes(tab, panels, layout.noteWidth);
       const tried = attempt(panels, layout, heights);
       if (best === undefined || tried.problems.length < best.attempt.problems.length) {

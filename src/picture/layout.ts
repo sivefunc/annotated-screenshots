@@ -28,51 +28,63 @@ type Size = { width: number; height: number };
 
 export type Layout = {
   stacked: boolean;
-  /** Drawn px for each unit of the screen. The same for both, so that they can be compared. */
-  scale: number;
+  /** Drawn px for each unit of each screen. */
+  scales: number[];
   noteWidth: number;
   /** Where the notes of each screen can go. */
   sides: Side[][];
 };
 
-/** The layouts worth trying, the best one first. */
-export function layoutsFor(screens: Size[]): Layout[] {
-  const widest = Math.max(...screens.map((screen) => screen.width));
-  const tallest = Math.max(...screens.map((screen) => screen.height));
+/**
+ * The layouts worth trying, the best one first. `views` are the parts that are
+ * shown. `alike` is whether they come from screens of the same size: then they
+ * get the same scale, so that they can be compared.
+ */
+export function layoutsFor(views: Size[], alike: boolean): Layout[] {
+  const widest = Math.max(...views.map((view) => view.width));
+  const tallest = Math.max(...views.map((view) => view.height));
   const room = MAX_WIDTH - 2 * PAD;
-  const scaleFor = (width: number, height: number): number =>
-    Math.min(MAX_SCALE, width / widest, height / tallest);
+  const scalesFor = (width: number, height: number): number[] =>
+    views.map((view) =>
+      Math.min(
+        MAX_SCALE,
+        width / (alike ? widest : view.width),
+        height / (alike ? tallest : view.height),
+      ),
+    );
+  const widthAt = (scales: number[]): number =>
+    Math.max(...views.map((view, i) => view.width * (scales[i] ?? 1)));
   const bothSides: Side[] = ['left', 'right'];
-  const each = <T>(value: T): T[] => screens.map(() => value);
+  const each = <T>(value: T): T[] => views.map(() => value);
 
-  if (widest / tallest >= TALL) {
-    const height = screens.length > 1 ? WIDE_HEIGHT : TALL_HEIGHT;
-    const onRight = scaleFor(room - GUTTER - NOTE_WIDTH, height);
-    const onBoth = scaleFor(room - 2 * (GUTTER + MIN_NOTE_WIDTH), height);
+  if (views.some((view) => view.width / view.height >= TALL)) {
+    const height = views.length > 1 ? WIDE_HEIGHT : TALL_HEIGHT;
+    const onRight = scalesFor(room - GUTTER - NOTE_WIDTH, height);
+    const onBoth = scalesFor(room - 2 * (GUTTER + MIN_NOTE_WIDTH), height);
     const right: Side[] = ['right'];
     return [
-      { stacked: true, scale: onRight, noteWidth: NOTE_WIDTH, sides: each(right) },
-      { stacked: true, scale: onBoth, noteWidth: MIN_NOTE_WIDTH, sides: each(bothSides) },
+      { stacked: true, scales: onRight, noteWidth: NOTE_WIDTH, sides: each(right) },
+      { stacked: true, scales: onBoth, noteWidth: MIN_NOTE_WIDTH, sides: each(bothSides) },
     ];
   }
 
-  if (screens.length === 1) {
-    const scale = scaleFor(room - 2 * (GUTTER + NOTE_WIDTH), TALL_HEIGHT);
-    const left = (room - 2 * GUTTER - widest * scale) / 2;
+  if (views.length === 1) {
+    const scales = scalesFor(room - 2 * (GUTTER + NOTE_WIDTH), TALL_HEIGHT);
+    const left = (room - 2 * GUTTER - widthAt(scales)) / 2;
     const noteWidth = Math.floor(Math.min(MAX_NOTE_WIDTH, left));
-    return [{ stacked: false, scale, noteWidth, sides: [bothSides] }];
+    return [{ stacked: false, scales, noteWidth, sides: [bothSides] }];
   }
 
   // Notes on the outer sides, so that the two screens stay together.
-  const between = GAP + screens.length * (GUTTER + MIN_NOTE_WIDTH);
-  const scale = scaleFor((room - between) / screens.length, TALL_HEIGHT);
-  const left = (room - GAP) / screens.length - GUTTER - widest * scale;
+  const between = GAP + views.length * (GUTTER + MIN_NOTE_WIDTH);
+  const scales = scalesFor((room - between) / views.length, TALL_HEIGHT);
+  const left = (room - GAP) / views.length - GUTTER - widthAt(scales);
   return [
     {
       stacked: false,
-      scale,
+      scales,
       noteWidth: Math.floor(Math.min(MAX_NOTE_WIDTH, left)),
-      sides: screens.map((_, i) => (i === 0 ? ['left'] : ['right'])),
+      sides: views.map((_, i) => (i === 0 ? ['left'] : ['right'])),
     },
   ];
 }

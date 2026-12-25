@@ -1,21 +1,24 @@
 #!/usr/bin/env node
 /**
- * annotated-screenshots <config> [--only a,b] [--sheets-only] [--strict]
+ * annotated-screenshots <config> [--only a,b] [--side before] [--sheets-only] [--strict]
  */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+import { parseArgs } from 'node:util';
 
 import { register } from 'tsx/esm/api';
 
 import { run } from './index.js';
 import type { Config } from './types.js';
 
-const USAGE = `Usage: annotated-screenshots <config> [--only name,name] [--sheets-only] [--strict]
+const USAGE = `Usage: annotated-screenshots <config> [options]
 
   <config>        A .ts, .mts, .js or .mjs file whose default export is a config
                   (see defineConfig).
-  --only          Only these shots, by name.
+  --only a,b      Only these shots, by name.
+  --side before   Capture only the app without the change, or with --side after only
+                  the app with it. For when both can't run at once.
   --sheets-only   Do not open the app: redraw the sheets from the last capture,
                   with the legend texts as they are now in the config.
   --strict        Fail if something is still wrong in a picture, like a line that
@@ -49,18 +52,38 @@ function configOf(module: unknown): Config | undefined {
   return isConfig(nested) ? nested : undefined;
 }
 
+const listOf = (names: string): string[] =>
+  names
+    .split(',')
+    .map((name) => name.trim())
+    .filter((name) => name !== '');
+
+const readArguments = (args: string[]) =>
+  parseArgs({
+    args,
+    allowPositionals: true,
+    options: {
+      only: { type: 'string' },
+      side: { type: 'string' },
+      'sheets-only': { type: 'boolean' },
+      strict: { type: 'boolean' },
+    },
+  });
+
 async function main(args: string[]): Promise<void> {
   if (args.includes('--help') || args.includes('-h')) {
     console.log(USAGE);
     return;
   }
-  const file = args.find((a) => !a.startsWith('--') && args[args.indexOf(a) - 1] !== '--only');
+  const { values, positionals } = readArguments(args);
+  const [file] = positionals;
   if (file === undefined) throw new Error(USAGE);
   const path = resolve(file);
   if (!existsSync(path)) throw new Error(`there is no ${path}`);
-  const onlyAt = args.indexOf('--only');
-  const onlyValue = onlyAt >= 0 ? args[onlyAt + 1] : undefined;
-  if (onlyAt >= 0 && onlyValue === undefined) throw new Error('--only needs a list of shot names');
+  const { side } = values;
+  if (side !== undefined && side !== 'before' && side !== 'after') {
+    throw new Error('--side is `before` or `after`');
+  }
 
   // tsx for the whole process, not tsImport: tsImport tags every module it
   // loads with ?namespace=..., and on Node 22 a CommonJS config that requires
@@ -76,21 +99,15 @@ async function main(args: string[]): Promise<void> {
   const images = await run(config, {
     baseDir: dirname(path),
     log: (line) => console.log(line),
-    sheetsOnly: args.includes('--sheets-only'),
+    sheetsOnly: values['sheets-only'] ?? false,
     onProblem: () => problems++,
-    ...(onlyValue === undefined
-      ? {}
-      : {
-          only: onlyValue
-            .split(',')
-            .map((n) => n.trim())
-            .filter((n) => n !== ''),
-        }),
+    ...(side === undefined ? {} : { side }),
+    ...(values.only === undefined ? {} : { only: listOf(values.only) }),
   });
   console.log(`${images.length} image(s) written`);
   if (problems > 0) {
     console.log(`${problems} problem(s) in the pictures, listed above`);
-    if (args.includes('--strict')) process.exitCode = 1;
+    if (values.strict === true) process.exitCode = 1;
   }
 }
 

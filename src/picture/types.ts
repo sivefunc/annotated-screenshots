@@ -76,11 +76,30 @@ export type Action =
   /** The mouse wheel, only on the web. `by` is how many px down. */
   | { wheel: { by: number; over?: Place }; waitFor?: At };
 
+/** A screen of a finished Trazo run. */
+export type TrazoScreen = {
+  /** The folder of its runs, like `.trazo/local`. */
+  trazo: string;
+  /** What the flow calls it. */
+  screen: string;
+  /** Which run. The last one by default. */
+  run?: string;
+  platform?: 'ios' | 'android' | 'web';
+};
+
+/** A file, relative to the config, or a screen from Trazo. */
+export type SavedImage = string | TrazoScreen;
+
 export type Picture = {
   /** File name: `<name>.<target>.png`. Letters, digits, dashes and underscores. */
   name: string;
   /** What goes after the target's address. */
   open?: string;
+  /**
+   * An image you already have, or one for each side, instead of running the app.
+   * It is written to `<name>.png`.
+   */
+  image?: Versions<SavedImage>;
   /** The only targets it runs on. All of them by default. */
   on?: TargetName[];
   /** Which entry of `sessions` to log in with. Only on the web. */
@@ -102,6 +121,8 @@ export type Capture = {
   name: string;
   target: string;
   version?: Version;
+  /** When it was taken. */
+  taken: string;
   /** In the units its boxes are in: CSS px on the web. */
   size: { width: number; height: number };
   /** Where each thing is, by what was written to find it. */

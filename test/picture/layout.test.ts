@@ -30,10 +30,10 @@ describe('layoutsFor', () => {
       ],
     ],
   ])('never goes past the width GitHub shows well: %s', (_, screens) => {
-    for (const layout of layoutsFor(screens)) {
+    for (const layout of layoutsFor(screens, screens[0]?.width === screens[1]?.width)) {
       const widths = screens.map(
         (screen, i) =>
-          screen.width * layout.scale +
+          screen.width * (layout.scales[i] ?? 0) +
           (layout.sides[i]?.length ?? 0) * (GUTTER + layout.noteWidth),
       );
       const row = layout.stacked
@@ -46,10 +46,38 @@ describe('layoutsFor', () => {
 
   it('puts two phones side by side with their notes on the outside, and two forms stacked', () => {
     const phone = { width: 402, height: 874 };
-    const [phones] = layoutsFor([phone, phone]);
+    const [phones] = layoutsFor([phone, phone], true);
     expect(phones).toMatchObject({ stacked: false, sides: [['left'], ['right']] });
     const form = { width: 440, height: 294 };
-    expect(layoutsFor([form, form])[0]).toMatchObject({ stacked: true });
+    expect(layoutsFor([form, form], true)[0]).toMatchObject({ stacked: true });
+  });
+});
+
+describe('two screens', () => {
+  const heightsOf = (views: { width: number; height: number }[], alike: boolean): number[] =>
+    views.map((view, i) => view.height * (layoutsFor(views, alike)[0]?.scales[i] ?? 0));
+
+  it('of the same size keep their proportion, so that a taller part looks taller', () => {
+    const [short = 0, tall = 0] = heightsOf(
+      [
+        { width: 440, height: 200 },
+        { width: 440, height: 400 },
+      ],
+      true,
+    );
+    expect(tall / short).toBeCloseTo(2);
+  });
+
+  it('that count in points and in px each fill their place', () => {
+    const [iphone = 0, android = 0] = heightsOf(
+      [
+        { width: 402, height: 874 },
+        { width: 1080, height: 2400 },
+      ],
+      false,
+    );
+    expect(iphone / android).toBeGreaterThan(0.95);
+    expect(iphone / android).toBeLessThan(1.05);
   });
 });
 

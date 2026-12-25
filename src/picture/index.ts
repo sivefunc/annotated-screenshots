@@ -5,109 +5,84 @@ import { resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
 
 import type { RunOptions } from '../index.js';
-import type { Box } from '../layout.js';
 import { decodePng } from '../place/pixels.js';
-import { describe, type Problem } from '../place/problems.js';
+import { describe } from '../place/problems.js';
 import { contextOptions, DEFAULT_VIEWPORT, Sessions } from '../sessions.js';
 import type { Config } from '../types.js';
-import { captureDevices, captureName, checkNotes, notesOf } from './capture.js';
-import { keyOf, listOf } from './device.js';
-import { drawPicture, type Panel } from './draw.js';
-import type { Capture, Note, Picture, TargetName, Version } from './types.js';
+import { captureDevices, captureName, checkNotes } from './capture.js';
+import { keyOf } from './device.js';
+import { drawPicture } from './draw.js';
+import { panelOf } from './panel.js';
+import { openSaved, type Screen } from './saved.js';
+import type { Capture, Picture, SavedImage, TargetName, Version } from './types.js';
 import { addressesOf, checkAnswers, WebDevice } from './web.js';
 
-const PADDING = 16;
+const VERSIONS = ['before', 'after'] as const;
 
-/** The smallest box around some others. */
-function around(boxes: Box[]): Box {
-  const x = Math.min(...boxes.map((box) => box.x));
-  const y = Math.min(...boxes.map((box) => box.y));
-  const right = Math.max(...boxes.map((box) => box.x + box.width));
-  const bottom = Math.max(...boxes.map((box) => box.y + box.height));
-  return { x, y, width: right - x, height: bottom - y };
-}
+/** Everything a picture needs to run. */
+type Job = {
+  browser: Browser;
+  config: Config;
+  picture: Picture;
+  sessions: Sessions;
+  baseDir: string;
+  rawDir: string;
+  options: RunOptions;
+};
 
-function grow(box: Box, pad: Note['pad']): Box {
-  if (pad === undefined) return box;
-  const {
-    top = 0,
-    right = 0,
-    bottom = 0,
-    left = 0,
-  } = typeof pad === 'number' ? { top: pad, right: pad, bottom: pad, left: pad } : pad;
-  return {
-    x: box.x - left,
-    y: box.y - top,
-    width: box.width + left + right,
-    height: box.height + top + bottom,
-  };
-}
-
-/** The boxes come from the capture, and the texts from the config: fixing a text doesn't need a new capture. */
-function panelOf(
-  config: Config,
-  picture: Picture,
-  capture: Capture,
-  captures: Capture[],
-  image: Buffer,
-): Panel {
-  const { size, version } = capture;
-  const boxOf = (at: Note['at'], from: Capture): Box =>
-    around(
-      listOf(at).map((one) => {
-        const box = from.boxes[keyOf(one)];
-        if (box === undefined) {
-          const name = captureName(picture.name, capture.target, capture.version);
-          throw new Error(`${name}: ${keyOf(one)} was not captured. Capture it again.`);
-        }
-        return box;
-      }),
-    );
-  const notes = notesOf(picture, version).map((note) => {
-    const from = captures.find((other) => other.version === (note.boxFrom ?? version)) ?? capture;
-    return { box: grow(boxOf(note.at, from), note.pad), text: note.note };
-  });
-  let view: Box = { x: 0, y: 0, ...size };
-  if (picture.crop !== undefined) {
-    const wanted = grow(boxOf(picture.crop, capture), picture.padding ?? PADDING);
-    const x = Math.max(0, wanted.x);
-    const y = Math.max(0, wanted.y);
-    view = {
-      x,
-      y,
-      width: Math.min(size.width, wanted.x + wanted.width) - x,
-      height: Math.min(size.height, wanted.y + wanted.height) - y,
-    };
-  }
-  const titles: Record<Version, string> = {
-    before: config.labels?.before ?? 'Before',
-    after: config.labels?.after ?? 'After',
-  };
-  return {
-    ...(version === undefined ? {} : { title: titles[version] }),
-    palette: version ?? 'plain',
-    source: `data:image/png;base64,${image.toString('base64')}`,
-    pixels: decodePng(image),
-    size,
-    view,
-    notes,
-  };
-}
-
-/** Both versions, up and with the same steps done, on the web. */
-async function captureWeb(
-  browser: Browser,
-  config: Config,
-  picture: Picture,
-  sessions: Sessions,
-  rawDir: string,
-): Promise<Capture[]> {
-  const target = config.targets?.web;
-  if (target === undefined) throw new Error(`${picture.name}: the config has no \`targets.web\``);
-  const addresses = addressesOf(target, config.viewport ?? DEFAULT_VIEWPORT);
+/** One image for the picture, or one for each side. */
+async function savedScreens(job: Job, image: NonNullable<Picture['image']>): Promise<Screen[]> {
+  const { browser, picture, baseDir } = job;
+  const isPair = typeof image !== 'string' && 'before' in image;
+  const saved: [Version | undefined, SavedImage][] = isPair
+    ? VERSIONS.map((version) => [version, image[version]])
+    : [[undefined, image]];
   checkNotes(
     picture,
-    addresses.map((address) => address.version),
+    saved.map(([version]) => version),
+  );
+  return Promise.all(
+    saved.map(([version, file]) => openSaved(browser, file, version, baseDir)),
+  ).catch((error: unknown) => {
+    throw new Error(`${picture.name}: ${error instanceof Error ? error.message : String(error)}`);
+  });
+}
+
+/** What was captured before, or nothing if it never was. */
+async function readScreen(
+  job: Job,
+  target: string,
+  version: Version | undefined,
+): Promise<(Screen & { taken: string }) | undefined> {
+  const name = captureName(job.picture.name, target, version);
+  const file = resolve(job.rawDir, name);
+  const text = await readFile(`${file}.json`, 'utf8').catch(() => undefined);
+  if (text === undefined) return undefined;
+  const { size, boxes, taken } = JSON.parse(text) as Capture;
+  const image = await readFile(`${file}.png`);
+  return {
+    version,
+    taken,
+    image,
+    pixels: decodePng(image),
+    size,
+    find: (at) => {
+      const box = boxes[keyOf(at)];
+      if (box === undefined) {
+        throw new Error(`${name}: ${keyOf(at)} was not captured. Capture it again.`);
+      }
+      return box;
+    },
+  };
+}
+
+/** Takes every version that was asked for, all up and with the same steps done at once. */
+async function captureWeb(job: Job, versions: (Version | undefined)[]): Promise<void> {
+  const { browser, config, picture, sessions, rawDir } = job;
+  const target = config.targets?.web;
+  if (target === undefined) throw new Error(`${picture.name}: the config has no \`targets.web\``);
+  const addresses = addressesOf(target, config.viewport ?? DEFAULT_VIEWPORT).filter((address) =>
+    versions.includes(address.version),
   );
   await Promise.all(addresses.map(checkAnswers));
   const hide = config.hide ?? [];
@@ -134,24 +109,68 @@ async function captureWeb(
         }),
       );
     }
-    return await captureDevices(devices, picture, 'web', rawDir);
+    await captureDevices(devices, picture, 'web', rawDir);
   } finally {
     await Promise.all(devices.map((device) => device.close()));
   }
 }
 
-async function readCaptures(rawDir: string, picture: Picture, target: string): Promise<Capture[]> {
-  const versions: (Version | undefined)[] =
-    picture.notes === undefined ? ['before', 'after'] : [undefined];
-  return Promise.all(
-    versions.map(async (version) => {
-      const name = captureName(picture.name, target, version);
-      const text = await readFile(resolve(rawDir, `${name}.json`), 'utf8').catch(() => {
-        throw new Error(`${name} has not been captured yet`);
-      });
-      return JSON.parse(text) as Capture;
-    }),
-  );
+/** The versions a target has: two, or a single one with no name. */
+function versionsOf(config: Config, target: TargetName): (Version | undefined)[] {
+  const written = config.targets?.[target];
+  return typeof written === 'object' && 'before' in written ? [...VERSIONS] : [undefined];
+}
+
+/** The screens of a picture on one target. None, if the other side is still to be captured. */
+async function targetScreens(job: Job, target: TargetName): Promise<Screen[]> {
+  const { config, picture, options } = job;
+  const versions = versionsOf(config, target);
+  checkNotes(picture, versions);
+  const { side } = options;
+  if (side !== undefined && !versions.includes(side)) {
+    throw new Error(
+      `${picture.name}: --side needs \`before\` and \`after\` in \`targets.${target}\``,
+    );
+  }
+  const wanted = side === undefined ? versions : [side];
+  if (options.sheetsOnly !== true) await captureWeb(job, wanted);
+
+  const screens: Screen[] = [];
+  for (const version of versions) {
+    const screen = await readScreen(job, target, version);
+    const name = captureName(picture.name, target, version);
+    if (screen !== undefined) {
+      if (!wanted.includes(version)) options.log?.(`${name} is from ${screen.taken}`);
+      screens.push(screen);
+    } else if (side === undefined) {
+      throw new Error(`${name} has not been captured yet`);
+    } else {
+      options.log?.(`${picture.name}: now change the version and run it with --side ${version}`);
+      return [];
+    }
+  }
+  return screens;
+}
+
+/** Draws the screens, and says what is still wrong. */
+async function finish(job: Job, screens: Screen[], name: string): Promise<string> {
+  const { browser, config, picture, baseDir, options } = job;
+  const panels = screens.map((screen) => panelOf(config, picture, screen, screens));
+  const { image, problems } = await drawPicture(browser, panels, config);
+  const [first, second] = screens;
+  if (first !== undefined && second !== undefined && first.image.equals(second.image)) {
+    const message =
+      'before and after are the same screen: check that each one runs the version you think';
+    problems.push({ message });
+  }
+  const file = resolve(baseDir, config.outDir, `${name}.png`);
+  await writeFile(file, image);
+  options.log?.(`picture ${file}`);
+  for (const problem of problems) {
+    options.log?.(`  ${describe(problem)}`);
+    options.onProblem?.(name, problem);
+  }
+  return file;
 }
 
 export async function runPictures(
@@ -161,49 +180,26 @@ export async function runPictures(
   options: RunOptions,
 ): Promise<string[]> {
   const baseDir = options.baseDir ?? process.cwd();
-  const outDir = resolve(baseDir, config.outDir);
-  const rawDir = resolve(outDir, 'raw');
+  const rawDir = resolve(baseDir, config.outDir, 'raw');
   await mkdir(rawDir, { recursive: true });
   const sessions = new Sessions(browser, config, baseDir);
   const written: string[] = [];
   for (const picture of pictures) {
+    const job: Job = { browser, config, picture, sessions, baseDir, rawDir, options };
+    if (picture.image !== undefined) {
+      written.push(await finish(job, await savedScreens(job, picture.image), picture.name));
+      continue;
+    }
     const targets = picture.on ?? (Object.keys(config.targets ?? {}) as TargetName[]);
     if (targets.length === 0) {
-      throw new Error(`${picture.name}: the config has no \`targets\` to run it on`);
+      throw new Error(`${picture.name}: it needs an \`image\`, or \`targets\` in the config`);
     }
     for (const target of targets) {
-      const captures =
-        options.sheetsOnly === true
-          ? await readCaptures(rawDir, picture, target)
-          : await captureWeb(browser, config, picture, sessions, rawDir);
-      const images = await Promise.all(
-        captures.map((capture) =>
-          readFile(resolve(rawDir, `${captureName(picture.name, target, capture.version)}.png`)),
-        ),
-      );
-      const panels = captures.map((capture, i) =>
-        panelOf(config, picture, capture, captures, images[i] ?? Buffer.alloc(0)),
-      );
-      const { image, problems } = await drawPicture(browser, panels, config);
-      const [first, second] = images;
-      if (first !== undefined && second !== undefined && first.equals(second)) {
-        const message =
-          'before and after are the same screen: check that each one runs the version you think';
-        problems.push({ message });
+      const screens = await targetScreens(job, target);
+      if (screens.length > 0) {
+        written.push(await finish(job, screens, `${picture.name}.${target}`));
       }
-      const file = resolve(outDir, `${picture.name}.${target}.png`);
-      await writeFile(file, image);
-      written.push(file);
-      report(`${picture.name}.${target}`, file, problems, options);
     }
   }
   return written;
-}
-
-function report(name: string, file: string, problems: Problem[], options: RunOptions): void {
-  options.log?.(`picture ${file}`);
-  for (const problem of problems) {
-    options.log?.(`  ${describe(problem)}`);
-    options.onProblem?.(name, problem);
-  }
 }

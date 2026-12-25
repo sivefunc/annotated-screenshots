@@ -3,6 +3,9 @@ import { defineConfig } from '../../src/index.js';
 
 const app = process.env['APP'] ?? 'http://127.0.0.1:4310';
 
+// Left, top, width and height, in the image's own pixels.
+const saveButton = { box: [592, 470, 240, 74] } as const;
+
 export default defineConfig({
   outDir: 'out',
 
@@ -35,6 +38,14 @@ export default defineConfig({
           note: 'Three drags, and **older messages** came in.',
         },
       ],
+    },
+
+    // Two images you already have: no server, no steps.
+    {
+      name: 'save-button',
+      image: { before: 'old-form.png', after: 'new-form.png' },
+      before: [{ at: saveButton, note: 'Save worked with **no name.**' }],
+      after: [{ at: saveButton, note: 'Save is **off** until there is a name.' }],
     },
   ],
 });
