@@ -63,6 +63,7 @@ export async function captureDevices(
       name: picture.name,
       target,
       ...(device.version === undefined ? {} : { version: device.version }),
+      taken: new Date().toISOString(),
       size: device.size,
       boxes: Object.fromEntries(
         things.flatMap((at, i) => {

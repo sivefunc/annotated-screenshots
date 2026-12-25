@@ -8,6 +8,7 @@ import {
   selectShots,
 } from './capture.js';
 import { runPictures } from './picture/index.js';
+import type { Version } from './picture/types.js';
 import { readResults, type RenderOptions, renderSheets } from './sheet.js';
 import type { Config } from './types.js';
 
@@ -20,7 +21,9 @@ export type {
   Note,
   Picture,
   Place,
+  SavedImage,
   Targets,
+  TrazoScreen,
   Version,
   WebTarget,
 } from './picture/types.js';
@@ -62,6 +65,11 @@ export type { Problem } from './place/problems.js';
 export type RunOptions = CaptureOptions & {
   /** Skip the browser run and only redraw the sheets from the last capture. */
   sheetsOnly?: boolean;
+  /**
+   * Capture only this version of each picture, and keep the other as it was. For
+   * an app that can't run twice at once.
+   */
+  side?: Version;
   /** Called with everything that is still wrong in a finished picture. */
   onProblem?: RenderOptions['onProblem'];
 };

@@ -1,5 +1,6 @@
 import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
 
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
@@ -23,14 +24,18 @@ describe('before and after', () => {
     process.env['APP'] = url;
     const { default: example } = await import('../../examples/compare/annotate.config.js');
     const dir = newDir();
+    const baseDir = fileURLToPath(new URL('../../examples/compare/', import.meta.url));
     const problems: string[] = [];
     const files = await run(
       { ...example, outDir: dir },
-      { onProblem: (_, problem) => problems.push(problem.message) },
+      { baseDir, onProblem: (_, problem) => problems.push(problem.message) },
     );
     close();
     expect(problems).toEqual([]);
-    expect(files.map((file) => file.slice(dir.length))).toEqual(['/finger-scroll.web.png']);
+    expect(files.map((file) => file.slice(dir.length))).toEqual([
+      '/finger-scroll.web.png',
+      '/save-button.png',
+    ]);
     // As wide as GitHub still shows with notes that can be read, at 2 px per point.
     expect(widthOf(files[0] ?? '')).toBe(980 * 2);
     // The last message is only on the screen where the finger does nothing.
