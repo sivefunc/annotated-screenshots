@@ -1,0 +1,884 @@
+@font-face {
+  font-family: Figtree;
+  src: url(fonts/figtree.woff2) format('woff2');
+  font-weight: 300 900;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'Commit Mono';
+  src: url(fonts/commit-mono.woff2) format('woff2');
+  font-display: swap;
+}
+
+/* The colors of the pictures. Only the notes have one: the rest of the page is ink. */
+:root {
+  color-scheme: light dark;
+  --page: light-dark(#fff, #0a0f1c);
+  --ink: light-dark(#0f172a, #e6edf7);
+  --soft: light-dark(#56627a, #93a1b8);
+  --rule: light-dark(#e2e7ef, #1f2a40);
+  --hover: light-dark(#f3f5f9, #121a2c);
+  --before: light-dark(#dc2626, #f87171);
+  --after: light-dark(#15803d, #4ade80);
+  --wire: light-dark(#7f8ca3, #6b7a94);
+  --sheet: #0f172a;
+  --mono: 'Commit Mono', ui-monospace, Menlo, monospace;
+  --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
+  --gap: clamp(36px, 4.5vw, 72px);
+}
+* {
+  box-sizing: border-box;
+  min-width: 0;
+}
+html {
+  scroll-behavior: smooth;
+}
+body {
+  margin: 0;
+  background: var(--page);
+  color: var(--ink);
+  font:
+    17px/1.5 Figtree,
+    system-ui,
+    sans-serif;
+  -webkit-font-smoothing: antialiased;
+  overflow-x: clip;
+}
+.wrap {
+  max-width: 1480px;
+  margin-inline: auto;
+  padding-inline: clamp(20px, 4vw, 56px);
+}
+h1,
+h2,
+p,
+pre,
+dl,
+dd,
+figure,
+ol {
+  margin: 0;
+  padding: 0;
+}
+a {
+  color: inherit;
+  text-decoration-color: var(--wire);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+a:hover {
+  text-decoration-color: currentColor;
+}
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+}
+:focus-visible {
+  outline: 2px solid #2563eb;
+  outline-offset: 3px;
+  border-radius: 6px;
+}
+code {
+  font-family: var(--mono);
+}
+
+.top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 24px;
+  padding-block: 22px;
+}
+.top a {
+  text-decoration: none;
+}
+.top a:hover {
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+}
+.name {
+  font-weight: 650;
+}
+nav {
+  display: flex;
+  gap: 22px;
+  color: var(--soft);
+}
+
+.hero {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: 20px var(--gap);
+  align-items: end;
+  padding-block: clamp(24px, 4.5vh, 56px) clamp(32px, 5vh, 60px);
+}
+h1 {
+  font-size: clamp(44px, 6.1vw, 92px);
+  font-weight: 700;
+  line-height: 0.98;
+  letter-spacing: -0.042em;
+}
+.hero p {
+  max-width: 50ch;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+
+.copy {
+  position: relative;
+  display: inline-flex;
+  max-width: 100%;
+  margin-top: 12px;
+  padding: 8px 12px;
+  border-radius: 8px;
+  background: var(--hover);
+  font-size: 13.5px;
+  line-height: 1.5;
+}
+.copy code {
+  overflow-wrap: anywhere;
+}
+.copy::after {
+  content: 'Copy';
+  flex: none;
+  width: 46px;
+  margin-left: 12px;
+  color: var(--soft);
+  text-align: right;
+}
+.copy:hover::after {
+  color: var(--ink);
+}
+.copy.done::after {
+  content: 'Copied';
+  color: var(--after);
+}
+
+/* What you write on the left, what comes out on the right. */
+.player {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: var(--gap);
+}
+.code {
+  position: relative;
+  height: 0;
+  min-height: 100%;
+  overflow: auto;
+  scrollbar-width: none;
+  font: 13px/1.56 var(--mono);
+  -webkit-mask: linear-gradient(#0000, #000 28px calc(100% - 28px), #0000);
+  mask: linear-gradient(#0000, #000 28px calc(100% - 28px), #0000);
+  padding-block: 22px;
+}
+.code div {
+  width: max-content;
+  padding-right: 10px;
+  white-space: pre;
+  opacity: 0.4;
+  transition: opacity 0.35s;
+}
+.code .step {
+  cursor: pointer;
+}
+.code .step:hover {
+  opacity: 0.75;
+}
+.code .now {
+  opacity: 1;
+}
+.code s {
+  color: var(--soft);
+  text-decoration: none;
+}
+.code .before {
+  color: var(--before);
+}
+.code .after {
+  color: var(--after);
+}
+
+.stage {
+  position: relative;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px light-dark(#0f172a00, #1f2a40);
+}
+.stage > .fit {
+  position: absolute;
+  transform-origin: 0 0;
+}
+.stage::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #fff;
+  opacity: 0;
+  pointer-events: none;
+}
+.stage.flash::after {
+  animation: flash 0.5s ease-out;
+}
+@keyframes flash {
+  12% {
+    opacity: 0.6;
+  }
+}
+
+/* The same rules the tool draws its pictures with: src/picture/draw.ts. */
+.sheet {
+  position: relative;
+  width: fit-content;
+  padding: 18px 20px 22px;
+  display: flex;
+  gap: 26px;
+  color: #e6edf7;
+  font:
+    15px/1.35 Inter,
+    -apple-system,
+    BlinkMacSystemFont,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+}
+.sheet h2 {
+  margin: 0 0 10px;
+  font-size: 17px;
+  line-height: 22px;
+  font-weight: 650;
+  text-align: center;
+}
+.sheet .before h2 {
+  color: #fca5a5;
+}
+.sheet .after h2 {
+  color: #86efac;
+}
+.sheet .row {
+  display: flex;
+  gap: 44px;
+}
+.sheet .notes {
+  position: relative;
+  flex: none;
+}
+.sheet .under-title {
+  margin-top: 32px;
+}
+.sheet .note {
+  position: absolute;
+  left: 0;
+  right: 0;
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  /* From the middle, so that a longer text grows both ways. */
+  top: var(--middle) !important;
+  transform: translateY(-50%);
+}
+.sheet .left .note {
+  text-align: right;
+}
+.sheet .right .note {
+  flex-direction: row-reverse;
+}
+.sheet .note span {
+  flex: 1;
+  font-size: calc(15px * var(--read, 1));
+  line-height: 1.3;
+}
+.sheet .note i,
+.legend i {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  color: #fff;
+  font:
+    700 13px/24px Inter,
+    -apple-system,
+    'Segoe UI',
+    Roboto,
+    sans-serif;
+  text-align: center;
+}
+.sheet b {
+  font-weight: 650;
+  color: #fff;
+}
+.sheet .screen {
+  position: relative;
+  flex: none;
+}
+.sheet .cut {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 10px;
+  box-shadow: 0 0 0 1px #334155;
+}
+.sheet .screen > svg {
+  position: absolute;
+  inset: 0;
+  overflow: visible;
+}
+
+/* A note arrives as it is read: the box, the line, the number, the text. */
+.stage rect,
+.stage .route {
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+}
+.stage circle,
+.stage .pin {
+  opacity: 0;
+}
+.stage .note i {
+  transform: scale(0);
+}
+.stage .note span {
+  opacity: 0;
+}
+.stage .boxed rect {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.7s var(--ease) 0.25s;
+}
+.stage .boxed .pin {
+  opacity: 1;
+  transition: opacity 0.2s 0.7s;
+}
+.stage .drawn circle {
+  opacity: 1;
+  transition: opacity 0.15s 0.8s;
+}
+.stage .drawn .route {
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.55s ease-in-out 0.8s;
+}
+.stage .drawn .note i,
+.stage .note.drawn i {
+  transform: none;
+  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 1.3s;
+}
+.stage .drawn .note span,
+.stage .note.drawn span {
+  opacity: 1;
+  transition: opacity 0.4s 1.45s;
+}
+.stage .pin circle {
+  opacity: 1;
+}
+.pin text {
+  fill: #fff;
+  font:
+    700 17px Inter,
+    system-ui,
+    sans-serif;
+  text-anchor: middle;
+}
+.pin {
+  display: none;
+}
+
+/* Room for the wires to come in over the titles. */
+#stage .sheet {
+  padding-top: 32px;
+}
+#stage section > .row > div:not(.notes) {
+  opacity: 0.16;
+  transition: opacity 0.5s;
+}
+#stage section.on > .row > div:not(.notes) {
+  opacity: 1;
+}
+#stage .cut {
+  background: #1a2540;
+}
+.address {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  color: #a9b7cd;
+  font: 14px/1.5 var(--mono);
+  text-align: center;
+}
+.address b {
+  display: block;
+  height: 21px;
+  font-weight: 400;
+}
+#stage iframe {
+  position: absolute;
+  left: 0;
+  top: 0;
+  border: 0;
+  background: #f3f4f6;
+  transform-origin: 0 0;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.35s;
+}
+#stage .open iframe {
+  opacity: 1;
+}
+.mark {
+  position: absolute;
+  border: 3px solid #38bdf8;
+  border-radius: 8px;
+  opacity: 0;
+  transform: scale(1.04);
+  transition:
+    opacity 0.3s,
+    transform 0.4s var(--ease);
+}
+.mark.on {
+  opacity: 1;
+  transform: none;
+}
+.finger {
+  position: absolute;
+  width: 46px;
+  height: 46px;
+  margin: -23px 0 0 -23px;
+  border-radius: 50%;
+  background: #0ea5e94d;
+  border: 2.5px solid #0ea5e9;
+  opacity: 0;
+  scale: 1.5;
+  transition:
+    opacity 0.18s,
+    scale 0.18s;
+}
+.finger.down {
+  opacity: 1;
+  scale: 1;
+}
+
+.wires {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  overflow: visible;
+}
+.wires path {
+  fill: none;
+  stroke: var(--c, var(--wire));
+  stroke-width: 1.5;
+  stroke-dasharray: 1;
+  animation: wire 0.6s ease-in-out both;
+}
+.wires circle {
+  fill: var(--c, var(--wire));
+  animation: dot 0.2s 0.5s both;
+}
+.wires .start {
+  animation-delay: 0s;
+}
+@keyframes wire {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes dot {
+  from {
+    opacity: 0;
+  }
+}
+
+.say {
+  min-height: 118px;
+  padding-top: 20px;
+}
+.say h2 {
+  font-size: 22px;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.say p {
+  margin-top: 2px;
+  color: var(--soft);
+}
+.fact {
+  display: block;
+  margin-top: 8px;
+  color: var(--soft);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.controls {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.play {
+  display: grid;
+  place-content: center;
+  width: 44px;
+  height: 44px;
+  margin-left: -14px;
+}
+.play svg {
+  width: 16px;
+  fill: currentColor;
+}
+.playing .is-play,
+.player:not(.playing) .is-pause {
+  display: none;
+}
+.bars {
+  display: flex;
+  flex: 1;
+  gap: 5px;
+}
+.bars button {
+  flex: 1;
+  height: 32px;
+}
+.bars button::before {
+  content: '';
+  display: block;
+  height: 3px;
+  border-radius: 2px;
+  background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--done, 0) * 100%) no-repeat var(--rule);
+}
+.bars button:hover::before {
+  background-color: var(--wire);
+}
+
+.legend {
+  display: none;
+}
+
+.part {
+  padding-top: clamp(96px, 17vh, 184px);
+}
+.part > h2 {
+  max-width: 18ch;
+  font-size: clamp(32px, 4vw, 56px);
+  font-weight: 700;
+  line-height: 1.04;
+  letter-spacing: -0.034em;
+  text-wrap: balance;
+}
+.split {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: var(--gap);
+  margin-top: clamp(28px, 4vh, 48px);
+}
+.list button {
+  position: relative;
+  display: block;
+  width: 100%;
+  padding: 14px 0;
+  border-top: 1px solid var(--rule);
+  color: var(--soft);
+  transition: color 0.3s;
+}
+.list button:last-child {
+  border-bottom: 1px solid var(--rule);
+}
+.list button:hover,
+.list [aria-pressed='true'] {
+  color: var(--ink);
+}
+.list strong {
+  display: block;
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.list span {
+  display: block;
+  font-size: 16px;
+  color: var(--soft);
+}
+.list code {
+  display: block;
+  margin-top: 3px;
+  font-size: 13px;
+  color: var(--soft);
+  overflow-wrap: anywhere;
+}
+/* The same wire as above: from what you chose to what comes out. */
+.list button::before,
+.list button::after {
+  content: '';
+  position: absolute;
+  left: 100%;
+  top: 28px;
+  height: 1.5px;
+  width: var(--gap);
+  background: var(--wire);
+  transform: scaleX(0);
+  transform-origin: 0 0;
+}
+.list button::after {
+  left: calc(100% + var(--gap) - 4px);
+  top: 25px;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  z-index: 1;
+}
+.list [aria-pressed='true']::before,
+.list [aria-pressed='true']::after {
+  transform: none;
+  transition: transform 0.4s ease-in-out;
+}
+.list [aria-pressed='true']::after {
+  transition: transform 0.15s 0.35s;
+}
+
+#lines .split > :last-child {
+  display: flex;
+  flex-direction: column;
+}
+#table {
+  flex: 1;
+}
+#table .cut img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+#table .seen {
+  position: absolute;
+  inset: 0;
+  background: #0b1222;
+  clip-path: inset(0 100% 0 0);
+  transition: clip-path 1.3s cubic-bezier(0.5, 0, 0.3, 1);
+}
+#table .seen img {
+  image-rendering: pixelated;
+}
+#table .scan {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: 2px;
+  background: #38bdf8;
+  opacity: 0;
+}
+#table .reading .seen {
+  clip-path: inset(0);
+}
+#table .reading .scan {
+  animation: scan 1.3s cubic-bezier(0.5, 0, 0.3, 1);
+}
+@keyframes scan {
+  from {
+    opacity: 1;
+    left: 0;
+  }
+  to {
+    opacity: 1;
+    left: 100%;
+  }
+}
+#table .tries path {
+  fill: none;
+  stroke: #38bdf8;
+  stroke-width: 1;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1;
+  opacity: 0;
+  transition: opacity 0.5s;
+}
+#table .tries .over {
+  stroke: #f87171;
+}
+#table .trying .tries path {
+  opacity: 0.8;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset 0.7s ease-in-out calc(var(--i) * 6ms);
+}
+#table .trying .tries .over {
+  opacity: 0.32;
+}
+
+#more figure {
+  position: relative;
+  min-height: 100%;
+  aspect-ratio: 980 / 690;
+  overflow: hidden;
+  border-radius: 14px;
+  background: var(--sheet);
+  box-shadow: 0 0 0 1px light-dark(#0f172a00, #1f2a40);
+}
+#more figure > * {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+  transition:
+    opacity 0.4s,
+    visibility 0s 0.4s;
+}
+#more video {
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+#more a {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  cursor: zoom-in;
+}
+#more img {
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: 100%;
+}
+/* The only one with a light ground: a sheet of paper, with some air around it. */
+#more [href$='sheet.webp'] {
+  padding: 3.5%;
+}
+#more [href$='sheet.webp'] img {
+  border-radius: 8px;
+}
+#more figure > .on {
+  opacity: 1;
+  visibility: visible;
+  transition: opacity 0.4s;
+}
+
+#start dl {
+  margin-top: clamp(28px, 4vh, 48px);
+}
+#start dl > div {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: 4px var(--gap);
+  padding-block: 18px;
+  border-top: 1px solid var(--rule);
+}
+#start dt {
+  font-size: 19px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+#start dd {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+#start .copy {
+  margin: -5px 0;
+}
+#start .copy + .copy {
+  margin-top: 4px;
+}
+#start p {
+  max-width: 58ch;
+}
+#start .copy + p {
+  margin-top: 6px;
+  color: var(--soft);
+}
+
+footer {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 4px 32px;
+  padding-block: clamp(80px, 12vh, 130px) 40px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+@media (max-width: 940px) {
+  .hero,
+  .split,
+  .player,
+  #start dl > div {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .hero,
+  .split {
+    gap: 20px;
+  }
+  .player {
+    gap: 14px;
+  }
+  .code {
+    height: 176px;
+    min-height: 0;
+    font-size: 12px;
+  }
+  .wires,
+  .list button::before,
+  .list button::after {
+    display: none;
+  }
+  .part .split > :last-child {
+    order: -1;
+  }
+}
+
+/* On a phone the notes don't fit beside the screens, so they go below. */
+@media (max-width: 640px) {
+  .sheet .notes {
+    display: none;
+  }
+  .sheet .screen > svg {
+    overflow: hidden;
+  }
+  #stage .route,
+  #stage .screen circle:not(.pin circle) {
+    display: none;
+  }
+  .pin {
+    display: block;
+  }
+  .legend {
+    display: grid;
+    gap: 6px;
+    margin-top: 12px;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+  .legend li {
+    display: flex;
+    gap: 9px;
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .legend .drawn {
+    opacity: 1;
+    transition-delay: 0.7s;
+  }
+  .say {
+    padding-top: 12px;
+    min-height: 142px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *,
+  ::before,
+  ::after {
+    animation: none !important;
+    transition: none !important;
+  }
+}

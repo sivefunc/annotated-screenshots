@@ -19,6 +19,7 @@ These rules are for every change, by a person or by an agent.
 | `bun run demo`                              | Draws the sheets of a small page, in `examples/demo/out`                                 |
 | `bun run demo:compare`                      | Draws a before and after, and its video, in `examples/compare/out`. Needs `ffmpeg`       |
 | `examples/phones/build.sh ios` or `android` | Builds the two versions of the example app, in seconds                                   |
+| `bun run site:record`                       | Runs the tool again for the website, in `site/public`. With `--video`, its video too     |
 
 Bun is only for working here. The library and its tests run on Node, 22.12 or newer, so there is no `Bun.*` in `src/`.
 
@@ -63,6 +64,10 @@ src/picture/               pictures: before and after
 skills/                    the skill that travels in the package
 docs/                      the reference. It goes in the package too
 examples/                  demo (sheets), compare (web, images, video), phones
+site/                      the website, annotated.joan.engineer. It is not in the package
+  annotate.config.ts       the file it shows, line by line
+  record.ts                runs it for real, and writes public/run.js and public/pictures
+  public/                  the page: plain HTML, CSS and JavaScript, with nothing to build
 ```
 
 ### The way of a picture
@@ -104,6 +109,13 @@ Read the part you are going to touch.
 
 - Each side can take longer than the other. Steps start together, and the one that ends first waits.
 - On a slow computer the first look can come after the click, and the last one before its effect. The recorder looks once before the first step, and goes on until nothing moves. CI found this one.
+
+### The website
+
+- It shows nothing that didn't run. The steps, the finger, the lines it tries and the notes come from `site/record.ts`. After a change in how pictures are drawn, record it again and look at the page.
+- The two chats are the real page of `examples/compare` in an `iframe`, moved as the recording says. The picture is the HTML that `draw.ts` made, so its rules are copied in `style.css`.
+- `STEPS` in `main.js` finds its lines by what they say. If one is not in the file any more, the page stops with an error, and a test sees it.
+- `(cd site && cf deploy public)` publishes it, with `--dry-run` to only check. Only the maintainer does it.
 
 ### Phones
 

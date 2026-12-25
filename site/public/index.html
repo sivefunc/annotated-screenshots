@@ -1,0 +1,164 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>annotated-screenshots: show what changed</title>
+    <meta
+      name="description"
+      content="Write one file. Get a picture of your app without a change and with it, with numbered notes beside each side. On the web, iPhone and Android."
+    />
+    <link rel="canonical" href="https://annotated.joan.engineer/" />
+    <meta property="og:title" content="annotated-screenshots" />
+    <meta
+      property="og:description"
+      content="Before and after a change, with notes. From one file."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://annotated.joan.engineer/" />
+    <meta property="og:image" content="https://annotated.joan.engineer/social.png" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script src="run.js" defer></script>
+    <script src="main.js" defer></script>
+  </head>
+  <body>
+    <header class="wrap top">
+      <a class="name" href="/">annotated-screenshots</a>
+      <nav aria-label="Links">
+        <a href="https://github.com/sivefunc/annotated-screenshots#documentation">Docs</a>
+        <a href="https://www.npmjs.com/package/annotated-screenshots">npm</a>
+        <a href="https://github.com/sivefunc/annotated-screenshots">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="wrap hero">
+        <h1>Show what changed.</h1>
+        <div>
+          <p>
+            Write once what to open, what to do and what to say. The tool runs your app without the
+            change and with it, and draws the picture.
+          </p>
+          <button class="copy" type="button" data-copy="npm i -D annotated-screenshots">
+            <code>npm i -D annotated-screenshots</code>
+          </button>
+        </div>
+      </section>
+
+      <section class="wrap player" id="run" aria-label="How the file runs, line by line">
+        <pre class="code" tabindex="0" aria-label="annotate.config.ts"></pre>
+        <div class="output">
+          <div class="stage" id="stage"></div>
+          <ol class="legend" aria-label="Notes"></ol>
+          <div class="say">
+            <h2></h2>
+            <p></p>
+            <code class="fact"></code>
+          </div>
+          <div class="controls">
+            <button class="play" type="button" aria-label="Pause">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path class="is-play" d="M4 2.5v11l9-5.5z" />
+                <path class="is-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
+              </svg>
+            </button>
+            <div class="bars" role="group" aria-label="Steps"></div>
+          </div>
+        </div>
+        <svg class="wires" aria-hidden="true"></svg>
+        <noscript>
+          <img
+            src="https://raw.githubusercontent.com/sivefunc/annotated-screenshots/main/docs/compare.png"
+            alt="Two phone screens side by side. Before, three drags leave the last message where it was. After, they bring older messages in"
+          />
+        </noscript>
+      </section>
+
+      <section class="wrap part" id="lines">
+        <h2>It reads the screen before it draws.</h2>
+        <div class="split">
+          <div class="list" role="group" aria-label="How a line is placed"></div>
+          <div>
+            <div class="stage" id="table"></div>
+            <ol class="legend" aria-label="Notes"></ol>
+          </div>
+        </div>
+      </section>
+
+      <section class="wrap part" id="more">
+        <h2>Another line, another picture.</h2>
+        <div class="split">
+          <div class="list" role="group" aria-label="What else it makes"></div>
+          <figure></figure>
+        </div>
+      </section>
+
+      <section class="wrap part" id="start">
+        <h2>Start here.</h2>
+        <dl>
+          <div>
+            <dt>Install it</dt>
+            <dd>
+              <button class="copy" type="button" data-copy="npm i -D annotated-screenshots">
+                <code>npm i -D annotated-screenshots</code>
+              </button>
+              <button class="copy" type="button" data-copy="npx playwright install chromium">
+                <code>npx playwright install chromium</code>
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt>Write your file</dt>
+            <dd>
+              <p>
+                Start from the one above, or read
+                <a
+                  href="https://github.com/sivefunc/annotated-screenshots/blob/main/docs/pictures.md"
+                  >every option</a
+                >.
+              </p>
+            </dd>
+          </div>
+          <div>
+            <dt>Run it</dt>
+            <dd>
+              <button
+                class="copy"
+                type="button"
+                data-copy="npx annotated-screenshots annotate.config.ts"
+              >
+                <code>npx annotated-screenshots annotate.config.ts</code>
+              </button>
+            </dd>
+          </div>
+          <div>
+            <dt>Or ask your agent</dt>
+            <dd>
+              <button
+                class="copy"
+                type="button"
+                data-copy="npx skills add sivefunc/annotated-screenshots"
+              >
+                <code>npx skills add sivefunc/annotated-screenshots</code>
+              </button>
+              <p>
+                A skill for Claude Code, Codex, Gemini CLI, Cursor and others. It knows when a
+                picture is worth it, and how to check it before you send it.
+              </p>
+            </dd>
+          </div>
+        </dl>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>MIT license. Made by <a href="https://joan.engineer">Joan García</a>.</p>
+      <p>Everything on this page came out of a real run.</p>
+    </footer>
+  </body>
+</html>

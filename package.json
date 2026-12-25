@@ -49,6 +49,7 @@
     "check": "bun fmt --check && bun lint && bun check --no-script && vitest run",
     "demo": "tsx src/cli.ts examples/demo/annotate.config.ts",
     "demo:compare": "tsx examples/compare/demo.ts",
+    "site:record": "tsx site/record.ts",
     "prepublishOnly": "bun run check"
   },
   "dependencies": {
