@@ -7,7 +7,7 @@ description: Use when a pull request, an issue or a manual needs a picture or a 
 
 The `annotated-screenshots` tool finds the elements, takes the screens and places the notes. This is what it can't do: decide what is worth showing, and make sure that it is true.
 
-Every option is in the package's `README.md`. Read it before writing a config.
+Every option is in the package's `docs/`: read `docs/pictures.md` before writing a config, and `docs/phones.md` if it is for a phone.
 
 ## Steps
 

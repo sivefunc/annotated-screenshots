@@ -1,0 +1,19 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1800" height="600" viewBox="0 0 1800 600">
+  <!--
+    art.jpg was made with Codex image generation, with no text, because generated
+    letters often come out wrong. The text is here, in Figtree (SIL Open Font
+    License, github.com/erikdkennedy/figtree). banner.png is this file, drawn by a
+    browser and compressed with pngquant.
+  -->
+  <image href="art.jpg" width="1800" height="600" />
+  <g font-family="Figtree">
+    <text x="112" y="212" font-weight="700" font-size="104" letter-spacing="-2.5" fill="#fff">annotated-</text>
+    <text x="112" y="320" font-weight="700" font-size="104" letter-spacing="-2.5" fill="#fff">screenshots</text>
+    <text x="116" y="400" font-weight="600" font-size="42" fill="#60a5fa">Before and after, with notes.</text>
+    <text x="116" y="456" font-weight="500" font-size="27" fill="#a3aec2">Web, iPhone and Android, from one file.</text>
+    <g font-weight="700" font-size="36" fill="#fff" text-anchor="middle">
+      <text x="861" y="437">1</text>
+      <text x="1705.5" y="168.5">2</text>
+    </g>
+  </g>
+</svg>
