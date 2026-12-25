@@ -1,0 +1,45 @@
+Device orientation: Unknown
+------------------------
+Application bundle identifier: com.apple.springboard
+Application UI orientation: Portrait
+Application, pid: 59972, label: ' '
+ Window, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+  Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+   Alert, {{41.0, 388.0}, {320.0, 126.0}}, label: 'Open in “Chat”?', hitPoint: {201.0, 451.0}
+    Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+     Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+      Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+      Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+       ScrollView, {{41.0, 388.0}, {320.0, 46.0}}, hitPoint: {201.0, 411.0}
+        Other, {{41.0, 388.0}, {320.0, 46.0}}, hitPoint: {201.0, 411.0}
+         StaticText, {{71.0, 409.7}, {260.0, 20.3}}, label: 'Open in “Chat”?', hitPoint: {201.0, 419.8}
+        Other, {{41.0, 432.0}, {320.0, 2.0}}, hitPoint: {201.0, 433.0}
+        Other, {{328.0, 388.0}, {30.0, 46.0}}, label: 'Vertical scroll bar, 1 page', value: 0%, hitPoint: {343.0, 411.0}
+         Other, {{355.0, 349.0}, {3.0, 36.0}}, hitPoint: {356.5, 367.0}
+        Other, {{41.0, 408.0}, {320.0, 23.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%, hitPoint: {201.0, 419.5}
+         Other, {{2.0, 428.0}, {36.0, 3.0}}, hitPoint: {20.0, 429.5}
+        Other, {{328.0, 388.0}, {30.0, 46.0}}, label: 'Vertical scroll bar, 1 page', value: 0%, hitPoint: {343.0, 411.0}
+         Other, {{355.0, 349.0}, {3.0, 36.0}}, hitPoint: {356.5, 367.0}
+        Other, {{41.0, 408.0}, {320.0, 23.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%, hitPoint: {201.0, 419.5}
+         Other, {{2.0, 428.0}, {36.0, 3.0}}, hitPoint: {20.0, 429.5}
+       ScrollView, {{41.0, 434.0}, {320.0, 80.0}}, hitPoint: {201.0, 474.0}
+        Other, {{41.0, 434.0}, {320.0, 80.0}}, hitPoint: {201.0, 474.0}
+         Other, {{57.0, 450.0}, {288.0, 48.0}}, hitPoint: {201.0, 474.0}
+          Button, {{57.0, 450.0}, {140.0, 48.0}}, label: 'Cancel', hitPoint: {127.0, 474.0}
+          Button, {{205.0, 450.0}, {140.0, 48.0}}, label: 'Open', hitPoint: {275.0, 474.0}
+        Other, {{328.0, 434.0}, {30.0, 80.0}}, label: 'Vertical scroll bar, 1 page', value: 0%, hitPoint: {343.0, 474.0}
+         Other, {{355.0, 524.0}, {3.0, 7.0}}, hitPoint: {356.5, 527.5}
+        Other, {{41.0, 481.0}, {320.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%, hitPoint: {201.0, 496.0}
+         Other, {{131.0, 508.0}, {7.0, 3.0}}, hitPoint: {134.5, 509.5}
+        Other, {{328.0, 434.0}, {30.0, 80.0}}, label: 'Vertical scroll bar, 1 page', value: 0%, hitPoint: {343.0, 474.0}
+         Other, {{355.0, 524.0}, {3.0, 7.0}}, hitPoint: {356.5, 527.5}
+        Other, {{41.0, 481.0}, {320.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%, hitPoint: {201.0, 496.0}
+         Other, {{131.0, 508.0}, {7.0, 3.0}}, hitPoint: {134.5, 509.5}
+    Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+     Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+      Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+       Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+        Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+         Other, {{41.0, 388.0}, {402.0, 874.0}}, hitPoint: {221.5, 631.0}
+       Other, {{41.0, 388.0}, {320.0, 126.0}}, hitPoint: {201.0, 451.0}
+        Other, {{41.0, 388.0}, {402.0, 874.0}}, hitPoint: {221.5, 631.0}

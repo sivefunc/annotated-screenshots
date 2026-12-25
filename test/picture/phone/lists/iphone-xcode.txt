@@ -1,0 +1,74 @@
+Device orientation: Unknown
+------------------------
+Application bundle identifier: com.example.chat
+Application UI orientation: Portrait
+Application, pid: 64109, label: 'Chat'
+ Window, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+  Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+   Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+    Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+     NavigationBar, {{0.0, 62.0}, {402.0, 54.0}}, identifier: 'Weekend trip', hitPoint: {201.0, 89.0}
+      StaticText, {{148.3, 73.7}, {105.3, 20.7}}, label: 'Weekend trip', hitPoint: {201.0, 84.0}
+     Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+      Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+       Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+        ScrollView, {{0.0, 0.0}, {402.0, 790.0}}, identifier: 'messages', hitPoint: {201.0, 395.0}
+         Other, {{167.3, -22.7}, {222.7, 40.0}}, identifier: 'message', hitPoint: {278.7, 8.7}
+          StaticText, {{181.3, -12.7}, {194.7, 19.3}}, label: 'Is there a grill at the cabin?', hitPoint: {278.7, 3.3}
+         Other, {{0.0, 0.0}, {402.0, 790.0}}, hitPoint: {201.0, 395.0}
+          Other, {{0.0, 0.0}, {402.0, 156.0}}, hitPoint: {201.0, 78.0}
+         Other, {{0.0, 0.0}, {402.0, 790.0}}, hitPoint: {201.0, 395.0}
+          Other, {{0.0, 0.0}, {402.0, 156.0}}, hitPoint: {201.0, 78.0}
+         Other, {{12.0, 25.3}, {231.0, 40.0}}, identifier: 'message', hitPoint: {127.5, 45.3}
+          StaticText, {{26.0, 35.3}, {203.0, 19.3}}, label: 'There is, but bring charcoal.', hitPoint: {127.5, 45.0}
+         Other, {{12.0, 73.3}, {252.7, 40.0}}, identifier: 'message', hitPoint: {138.3, 93.3}
+          StaticText, {{26.0, 83.3}, {224.7, 19.3}}, label: 'Noted. What time do we leave?', hitPoint: {138.3, 93.0}
+         Other, {{176.0, 121.3}, {214.0, 40.0}}, identifier: 'message', hitPoint: {283.0, 141.3}
+          StaticText, {{190.0, 131.3}, {186.0, 19.3}}, label: 'Early. The road gets busy.', hitPoint: {283.0, 141.0}
+         Other, {{12.0, 169.3}, {80.7, 40.0}}, identifier: 'message', hitPoint: {52.3, 189.3}
+          StaticText, {{26.0, 179.3}, {52.7, 19.3}}, label: 'Seven?', hitPoint: {52.3, 189.0}
+         Other, {{12.0, 217.3}, {129.3, 40.0}}, identifier: 'message', hitPoint: {76.7, 237.3}
+          StaticText, {{26.0, 227.3}, {101.3, 19.3}}, label: 'Let us say six.', hitPoint: {76.7, 237.0}
+         Other, {{227.0, 265.3}, {163.0, 40.0}}, identifier: 'message', hitPoint: {308.5, 285.3}
+          StaticText, {{241.0, 275.3}, {135.0, 19.3}}, label: 'That is very early…', hitPoint: {308.5, 285.0}
+         Other, {{12.0, 313.3}, {203.7, 40.0}}, identifier: 'message', hitPoint: {113.8, 333.3}
+          StaticText, {{26.0, 323.3}, {175.7, 19.3}}, label: 'You can sleep in the car.', hitPoint: {113.8, 333.0}
+         Other, {{12.0, 361.3}, {201.7, 40.0}}, identifier: 'message', hitPoint: {112.8, 381.3}
+          StaticText, {{26.0, 371.3}, {173.7, 19.3}}, label: 'Fine. I will bring a pillow.', hitPoint: {112.8, 381.0}
+         Other, {{187.7, 409.3}, {202.3, 40.0}}, identifier: 'message', hitPoint: {288.8, 429.3}
+          StaticText, {{201.7, 419.3}, {174.3, 19.3}}, label: 'Did you book the cabin?', hitPoint: {288.8, 429.0}
+         Other, {{12.0, 457.3}, {224.7, 40.0}}, identifier: 'message', hitPoint: {124.3, 477.3}
+          StaticText, {{26.0, 467.3}, {196.7, 19.3}}, label: 'Yes, two nights by the lake.', hitPoint: {124.3, 477.0}
+         Other, {{12.0, 505.3}, {179.0, 40.0}}, identifier: 'message', hitPoint: {101.5, 525.3}
+          StaticText, {{26.0, 515.3}, {151.0, 19.3}}, label: 'Perfect. Who drives?', hitPoint: {101.5, 525.0}
+         Other, {{201.0, 553.3}, {189.0, 40.0}}, identifier: 'message', hitPoint: {295.5, 573.3}
+          StaticText, {{215.0, 563.3}, {161.0, 19.3}}, label: 'I can take four people.', hitPoint: {295.5, 573.0}
+         Other, {{12.0, 601.3}, {233.0, 40.0}}, identifier: 'message', hitPoint: {128.5, 621.3}
+          StaticText, {{26.0, 611.3}, {205.0, 19.3}}, label: 'Then we need one more car.', hitPoint: {128.5, 621.0}
+         Other, {{12.0, 649.3}, {232.3, 40.0}}, identifier: 'message', hitPoint: {128.2, 669.3}
+          StaticText, {{26.0, 659.3}, {204.3, 19.3}}, label: 'Ana said she can bring hers.', hitPoint: {128.2, 669.0}
+         Other, {{148.3, 697.3}, {241.7, 40.0}}, identifier: 'message', hitPoint: {269.2, 717.3}
+          StaticText, {{162.3, 707.3}, {213.7, 19.3}}, label: 'Great, that makes eight of us.', hitPoint: {269.2, 717.0}
+         Other, {{12.0, 745.3}, {157.3, 40.0}}, identifier: 'message', hitPoint: {90.7, 765.3}
+          StaticText, {{26.0, 755.3}, {129.3, 19.3}}, label: 'What about food?', hitPoint: {90.7, 765.0}
+         Other, {{12.0, 793.3}, {255.7, 40.0}}, identifier: 'message', hitPoint: {139.8, 813.3}
+          StaticText, {{26.0, 803.3}, {227.7, 19.3}}, label: 'I will do the shopping on Friday.', hitPoint: {139.8, 813.0}
+         Other, {{188.7, 841.3}, {201.3, 40.0}}, identifier: 'message', hitPoint: {289.3, 857.7}
+          StaticText, {{202.7, 851.3}, {173.3, 19.3}}, label: 'Can you get coffee too?', hitPoint: {289.3, 861.0}
+         Other, {{369.0, 116.0}, {30.0, 674.0}}, label: 'Vertical scroll bar, 5 pages', value: 74%, hitPoint: {384.0, 453.0}
+          Other, {{396.0, 483.0}, {3.0, 175.3}}, hitPoint: {397.5, 570.7}
+         Other, {{0.0, 757.0}, {402.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%, hitPoint: {201.0, 772.0}
+          Other, {{3.0, 784.0}, {393.0, 3.0}}, hitPoint: {199.5, 785.5}
+         Other, {{369.0, 116.0}, {30.0, 674.0}}, label: 'Vertical scroll bar, 5 pages', value: 74%, hitPoint: {384.0, 453.0}
+          Other, {{396.0, 483.0}, {3.0, 175.3}}, hitPoint: {397.5, 570.7}
+         Other, {{0.0, 757.0}, {402.0, 30.0}}, label: 'Horizontal scroll bar, 1 page', value: 0%, hitPoint: {201.0, 772.0}
+          Other, {{3.0, 784.0}, {393.0, 3.0}}, hitPoint: {199.5, 785.5}
+        Other, {{12.0, 798.0}, {378.0, 34.0}}, hitPoint: {201.0, 815.0}
+         TextField, {{12.0, 798.0}, {330.0, 34.0}}, identifier: 'field', placeholderValue: 'Type a message…', hitPoint: {177.0, 815.0}
+         Button, {{354.0, 798.0}, {36.0, 34.0}}, identifier: 'send', label: 'Send', hitPoint: {372.0, 815.0}
+          StaticText, {{354.0, 806.0}, {36.0, 18.0}}, label: 'Send', hitPoint: {372.0, 815.0}
+     Toolbar, {{0.0, 0.0}, {402.0, 874.0}}, identifier: 'Toolbar', label: 'Toolbar', hitPoint: {201.0, 437.0}
+      Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+ Window, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+  Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}
+   Other, {{0.0, 0.0}, {402.0, 874.0}}, hitPoint: {201.0, 437.0}

@@ -21,6 +21,7 @@ export type {
   Note,
   Picture,
   Place,
+  IPhoneTarget,
   PhoneTarget,
   SavedImage,
   TargetName,

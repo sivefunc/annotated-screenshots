@@ -4,20 +4,27 @@ import { describe, expect, it } from 'vitest';
 
 import { type Element, findIn } from '../../../src/picture/elements.js';
 import { parseDump } from '../../../src/picture/phone/android.js';
-import { parseInspection } from '../../../src/picture/phone/iphone.js';
+import { parseInspection } from '../../../src/picture/phone/maestro.js';
+import { parseHierarchy } from '../../../src/picture/phone/xcode.js';
 import type { At } from '../../../src/picture/types.js';
 
 // What a real iPhone and a real Android answered for the app in examples/phones.
 const read = (name: string): string =>
   readFileSync(new URL(`./lists/${name}`, import.meta.url), 'utf8');
 const phones = {
-  iphone: {
-    list: parseInspection(read('iphone.json')),
+  'an iPhone, by Xcode': {
+    list: parseHierarchy(read('iphone-xcode.txt')),
     screen: { width: 402, height: 874 },
     hasBars: true,
     barEnds: 116,
   },
-  android: {
+  'an iPhone, by Maestro': {
+    list: parseInspection(read('iphone-maestro.json')),
+    screen: { width: 402, height: 874 },
+    hasBars: true,
+    barEnds: 116,
+  },
+  Android: {
     list: parseDump(read('android.xml')),
     screen: { width: 1080, height: 2400 },
     hasBars: false,

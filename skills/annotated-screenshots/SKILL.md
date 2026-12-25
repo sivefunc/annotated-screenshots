@@ -97,7 +97,8 @@ npx annotated-screenshots annotate.config.ts --sheets-only   # only a text chang
 - They need the simulator or the emulator to be on. **Ask before starting one**, use one at a time with `--on iphone` or `--on android`, and turn off only what you started.
 - Never use a real phone unless you were told which one.
 - The app needs links that open its screens, and ids on what the notes point at: `testID` in React Native.
-- Android's `adb` can't type accents. An iPhone needs Maestro 2.13 and Java.
+- Android's `adb` can't type accents.
+- An iPhone needs Xcode 27, and the first time Xcode asks for permission on the screen: tell the person before running it. With an older Xcode, `driver: 'maestro'`.
 
 ## Publishing
 

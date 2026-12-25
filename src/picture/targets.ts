@@ -124,7 +124,7 @@ async function capturePhone(
       ? await fixAndroidStatusBar(target, time)
       : await fixIPhoneStatusBar(target, time);
   try {
-    const options = { target, version: undefined, timeout: config.timeout };
+    const options = { target, version: undefined, timeout: config.timeout, log: job.options.log };
     const phone = await (name === 'android' ? Android.start(options) : IPhone.start(options));
     try {
       const filmed: Filmed[] = [];

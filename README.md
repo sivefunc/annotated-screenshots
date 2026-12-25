@@ -13,7 +13,7 @@
 ![Vitest 5.1](https://img.shields.io/badge/Vitest-5.1-6E9F18?logo=vitest&logoColor=white)
 <br>
 ![Android with adb](https://img.shields.io/badge/Android-adb-3DDC84?logo=android&logoColor=white)
-![iPhone with Maestro](https://img.shields.io/badge/iPhone-Maestro-000000?logo=apple&logoColor=white)
+![iPhone with Xcode](https://img.shields.io/badge/iPhone-Xcode_27-147EFB?logo=xcode&logoColor=white)
 ![Video with ffmpeg](https://img.shields.io/badge/video-ffmpeg-007808?logo=ffmpeg&logoColor=white)
 ![MIT license](https://img.shields.io/badge/license-MIT-blue)
 
@@ -105,19 +105,19 @@ And in the command:
 
 ## Stack
 
-| Part                        | What                                                                                                              |
-| --------------------------- | ----------------------------------------------------------------------------------------------------------------- |
-| Language                    | [TypeScript](https://www.typescriptlang.org) 7, ESM. It works in CommonJS projects too                            |
-| Runs on                     | [Node](https://nodejs.org) 22.12 or newer                                                                         |
-| Web, and all the drawing    | [Playwright](https://playwright.dev) with Chromium                                                                |
-| Reading your config         | [tsx](https://tsx.is)                                                                                             |
-| Reading the pixels of a PNG | Node's own `zlib`                                                                                                 |
-| Android                     | `adb`, from Android's own tools                                                                                   |
-| iPhone simulator            | Apple's `simctl`, and [Maestro](https://maestro.dev) with Java                                                    |
-| Video                       | [ffmpeg](https://ffmpeg.org), H.264                                                                               |
-| Working on this repo        | [Bun](https://bun.com) 1.5 to install, lint, format and check types, [Vitest](https://vitest.dev) 5 for the tests |
+| Part                        | What                                                                                                                              |
+| --------------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| Language                    | [TypeScript](https://www.typescriptlang.org) 7, ESM. It works in CommonJS projects too                                            |
+| Runs on                     | [Node](https://nodejs.org) 22.12 or newer                                                                                         |
+| Web, and all the drawing    | [Playwright](https://playwright.dev) with Chromium                                                                                |
+| Reading your config         | [tsx](https://tsx.is)                                                                                                             |
+| Reading the pixels of a PNG | Node's own `zlib`                                                                                                                 |
+| Android                     | `adb`, from Android's own tools                                                                                                   |
+| iPhone simulator            | Xcode 27: `simctl`, and `mcpbridge` to touch the screen. With an older Xcode, [Maestro](https://maestro.dev), which needs Java 17 |
+| Video                       | [ffmpeg](https://ffmpeg.org), H.264                                                                                               |
+| Working on this repo        | [Bun](https://bun.com) 1.5 to install, lint, format and check types, [Vitest](https://vitest.dev) 5 for the tests                 |
 
-Only Playwright and tsx are installed with the package. The rest is for whoever needs it: nobody who shoots the web needs Maestro or ffmpeg.
+Only Playwright and tsx are installed with the package. The rest is for whoever needs it: nobody who shoots the web needs Xcode or ffmpeg.
 
 ## For coding agents
 

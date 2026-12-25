@@ -38,12 +38,21 @@ export type PhoneTarget = {
   physical?: boolean;
 };
 
+export type IPhoneTarget = PhoneTarget & {
+  /**
+   * What touches the screen and says where everything is. `xcode`, the default,
+   * comes with Xcode 27. `maestro` needs Maestro and Java, and works with an older
+   * Xcode.
+   */
+  driver?: 'xcode' | 'maestro';
+};
+
 /** Where the app runs. The tool only opens it: starting it, with its backend and its data, is up to you. */
 export type Targets = {
   /** An address, or one for each version. */
   web?: string | WebTarget | (Omit<WebTarget, 'before' | 'after'> & { url: string });
-  /** A simulator. It needs Maestro, and Java. */
-  iphone?: PhoneTarget;
+  /** A simulator. It needs Xcode 27, or Maestro. */
+  iphone?: IPhoneTarget;
   /** It needs only `adb`. */
   android?: PhoneTarget;
 };

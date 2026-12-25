@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- An iPhone needs nothing but Xcode 27. It touches the screen with what Xcode brings, in about half the time.
+- Maestro is still there, for an older Xcode: `driver: 'maestro'` in the target of the iPhone. It used to be the only way, so a config from 0.2 that has no Xcode 27 needs that line.
+- The question iOS asks the first time a link opens an app is answered on a new simulator too, where it takes longer to come. No other question is.
+- A field with a long text is really emptied before typing in it.
+
 ## 0.2.1
 
 - A `{ text }` takes what can be seen before something hidden that says exactly the same. A button that said "+ New location" was not found while a closed dialog had the title "New location".

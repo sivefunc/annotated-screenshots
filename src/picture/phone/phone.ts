@@ -116,6 +116,8 @@ export abstract class Phone implements Device {
     if (typeof at === 'string' || !('id' in at)) return;
     const after = await this.list();
     const says = textAt(after, this.findOn(after, at));
+    // Some lists cut what a field says when it is long.
+    if (says.endsWith('...') && value.startsWith(says.slice(0, -3))) return;
     const isAfterOther = says !== value && value !== '' && says.endsWith(value);
     if (isAfterOther || (says === current && current !== value)) {
       throw new Error(
