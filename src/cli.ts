@@ -10,6 +10,7 @@ import { parseArgs } from 'node:util';
 import { register } from 'tsx/esm/api';
 
 import { run } from './index.js';
+import type { TargetName } from './picture/types.js';
 import type { Config } from './types.js';
 
 const USAGE = `Usage: annotated-screenshots <config> [options]
@@ -19,6 +20,7 @@ const USAGE = `Usage: annotated-screenshots <config> [options]
   --only a,b      Only these shots, by name.
   --side before   Capture only the app without the change, or with --side after only
                   the app with it. For when both can't run at once.
+  --on iphone     Run the pictures only there: web, iphone or android.
   --sheets-only   Do not open the app: redraw the sheets from the last capture,
                   with the legend texts as they are now in the config.
   --strict        Fail if something is still wrong in a picture, like a line that
@@ -58,6 +60,11 @@ const listOf = (names: string): string[] =>
     .map((name) => name.trim())
     .filter((name) => name !== '');
 
+function targetOf(name: string): TargetName {
+  if (name === 'web' || name === 'iphone' || name === 'android') return name;
+  throw new Error('--on is `web`, `iphone` or `android`, or several with commas');
+}
+
 const readArguments = (args: string[]) =>
   parseArgs({
     args,
@@ -65,6 +72,7 @@ const readArguments = (args: string[]) =>
     options: {
       only: { type: 'string' },
       side: { type: 'string' },
+      on: { type: 'string' },
       'sheets-only': { type: 'boolean' },
       strict: { type: 'boolean' },
     },
@@ -84,6 +92,7 @@ async function main(args: string[]): Promise<void> {
   if (side !== undefined && side !== 'before' && side !== 'after') {
     throw new Error('--side is `before` or `after`');
   }
+  const on = values.on === undefined ? undefined : listOf(values.on).map(targetOf);
 
   // tsx for the whole process, not tsImport: tsImport tags every module it
   // loads with ?namespace=..., and on Node 22 a CommonJS config that requires
@@ -102,6 +111,7 @@ async function main(args: string[]): Promise<void> {
     sheetsOnly: values['sheets-only'] ?? false,
     onProblem: () => problems++,
     ...(side === undefined ? {} : { side }),
+    ...(on === undefined ? {} : { on }),
     ...(values.only === undefined ? {} : { only: listOf(values.only) }),
   });
   console.log(`${images.length} image(s) written`);

@@ -20,10 +20,32 @@ export type WebTarget = {
   mobile?: boolean;
 };
 
+export type PhoneTarget = {
+  /** Which one: the simulator's name or id, or the name `adb devices` gives. It has to be on. */
+  device: string;
+  /** The app to close and open again before each picture: `com.example.chat`. Its data stays. */
+  app: string;
+  /** How the links of the app begin: `example://`. */
+  url: string;
+  /**
+   * The build of each version, `.app` or `.apk`. A phone holds one at a time, so
+   * each one is installed, captured, and then the next. Without them, whatever is
+   * installed is used.
+   */
+  before?: string;
+  after?: string;
+  /** Allow a real Android phone. Only emulators by default. */
+  physical?: boolean;
+};
+
 /** Where the app runs. The tool only opens it: starting it, with its backend and its data, is up to you. */
 export type Targets = {
   /** An address, or one for each version. */
   web?: string | WebTarget | (Omit<WebTarget, 'before' | 'after'> & { url: string });
+  /** A simulator. It needs Maestro, and Java. */
+  iphone?: PhoneTarget;
+  /** It needs only `adb`. */
+  android?: PhoneTarget;
 };
 
 export type TargetName = keyof Targets;

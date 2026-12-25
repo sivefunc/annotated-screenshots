@@ -8,7 +8,7 @@ import {
   selectShots,
 } from './capture.js';
 import { runPictures } from './picture/index.js';
-import type { Version } from './picture/types.js';
+import type { TargetName, Version } from './picture/types.js';
 import { readResults, type RenderOptions, renderSheets } from './sheet.js';
 import type { Config } from './types.js';
 
@@ -21,7 +21,9 @@ export type {
   Note,
   Picture,
   Place,
+  PhoneTarget,
   SavedImage,
+  TargetName,
   Targets,
   TrazoScreen,
   Version,
@@ -70,6 +72,8 @@ export type RunOptions = CaptureOptions & {
    * an app that can't run twice at once.
    */
   side?: Version;
+  /** Run the pictures only on these targets, for phones that can't be on at the same time. */
+  on?: TargetName[];
   /** Called with everything that is still wrong in a finished picture. */
   onProblem?: RenderOptions['onProblem'];
 };
