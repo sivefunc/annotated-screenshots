@@ -130,6 +130,7 @@ Read the part you are going to touch.
 - The web is tested in a real browser, on `test/picture/app.ts`.
 - Phones are tested with stand-ins (`fake-xcode.mjs`, `fake-maestro.mjs`, and a made-up `adb`), and with real lists in `test/picture/phone/lists/`. When a phone does something new, save its list there and test with it.
 - A stand-in only knows what we already know. A change to the phones also has to run on a real one.
+- A test writes in `tmpdir()` and doesn't clean up. `test/temp.ts` gives the whole run one folder, and deletes it at the end.
 - CI runs everything on Node 22, 24 and 26. It has no phones.
 
 ### Trying it on a phone
