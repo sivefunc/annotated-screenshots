@@ -75,7 +75,8 @@ To try it without an app, `bun run demo` in this repo captures a small page in `
 2. The steps run: click, fill a search box, scroll inside a panel.
 3. Every callout is measured. The close-up is the union of the callouts, plus `include`, plus `padding`. It is never picked by hand, so the image shows exactly what the legend talks about.
 4. Callouts are numbered in reading order, top to bottom and left to right, whatever order they have in the config.
-5. Each marker goes in the gutter on the side of its box. If the line from that side would strike through another callout on the same row, it moves to the other side.
+5. The lines go around the text of the screenshot, and never cross each other. When a line can't get to the middle of what it points at, that gets an outline.
+6. Whatever could not be avoided, like a line that covers a word, is printed for each note. With `--strict` it makes the command fail.
 
 A shot fails with a clear message when a selector matches nothing, when a step never shows what it waits for, or when a callout lands outside the close-up (usually a selector that matched the same text somewhere else).
 
@@ -174,7 +175,7 @@ import { closeUpHtml, STYLES, windowHtml } from 'annotated-screenshots';
 
 `windowHtml` draws the screen in a window with the highlighted area, `closeUpHtml` returns the close-up and its legend apart so you can place them, and `STYLES` has the CSS. Every class starts with `as-`, and `--as-accent`, `--as-text` and `--as-line` change the colors.
 
-The layout math is exported too: `numberInReadingOrder` and `placeMarkers`.
+Pass them the image's `pixels`, from `decodePng`, and the lines and the frame go around the text. The simpler layout math is exported too: `numberInReadingOrder` and `placeMarkers`.
 
 ## Development
 

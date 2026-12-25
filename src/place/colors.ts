@@ -3,14 +3,15 @@ import type { Box } from '../layout.js';
 import { type Point, segmentsOf } from './lines.js';
 import type { Pixels } from './pixels.js';
 
-export type Palette = 'before' | 'after' | 'plain';
+/** One of the tool's palettes, or your own colors in the order to try them. */
+export type Palette = keyof typeof PALETTES | readonly string[];
 
 /** Warm for what was wrong, green and cold first for how it is now. */
-const PALETTES: Record<Palette, readonly string[]> = {
+const PALETTES = {
   before: ['#dc2626', '#b45309', '#be185d', '#9333ea', '#ea580c', '#0f766e'],
   after: ['#16a34a', '#2563eb', '#ea580c', '#9333ea', '#db2777', '#0891b2'],
   plain: ['#16a34a', '#ea580c', '#9333ea', '#db2777', '#0891b2', '#2563eb'],
-};
+} as const;
 
 /** What WCAG asks of a graphic against what is next to it. */
 export const ENOUGH_CONTRAST = 3;
@@ -33,24 +34,28 @@ export function contrast(a: Rgb, b: Rgb): number {
 const rgbOf = (hex: string): Rgb =>
   [1, 3, 5].map((at) => Number.parseInt(hex.slice(at, at + 2), 16)) as Rgb;
 
-/** The pixels on both sides of a box and its line, every other px. */
-function neighbors(image: Pixels, box: Box, points: Point[]): [Rgb, Rgb][] {
-  const at = (x: number, y: number): Rgb => {
-    const column = Math.max(0, Math.min(image.width - 1, Math.round(x)));
-    const row = Math.max(0, Math.min(image.height - 1, Math.round(y)));
-    const from = (row * image.width + column) * 3;
-    return [image.data[from] ?? 0, image.data[from + 1] ?? 0, image.data[from + 2] ?? 0];
-  };
+/** The four sides of a box, as a path. */
+export function outlineOf(box: Box): Point[] {
   const right = box.x + box.width;
   const bottom = box.y + box.height;
-  const corners: Point[] = [
+  return [
     [box.x, box.y],
     [right, box.y],
     [right, bottom],
     [box.x, bottom],
     [box.x, box.y],
   ];
-  return [...segmentsOf(corners), ...segmentsOf(points)].flatMap(([a, b]) => {
+}
+
+/** The pixels on both sides of some paths, every other px. */
+function neighbors(image: Pixels, paths: Point[][]): [Rgb, Rgb][] {
+  const at = (x: number, y: number): Rgb => {
+    const column = Math.max(0, Math.min(image.width - 1, Math.round(x)));
+    const row = Math.max(0, Math.min(image.height - 1, Math.round(y)));
+    const from = (row * image.width + column) * 3;
+    return [image.data[from] ?? 0, image.data[from + 1] ?? 0, image.data[from + 2] ?? 0];
+  };
+  return paths.flatMap(segmentsOf).flatMap(([a, b]) => {
     const upright = a[0] === b[0];
     const [dx, dy] = upright ? [3, 0] : [0, 3];
     const count = Math.floor(Math.max(Math.abs(b[0] - a[0]), Math.abs(b[1] - a[1])) / 2);
@@ -79,14 +84,15 @@ export type NoteColor = { color: string; contrast: number };
  */
 export function pickColors(
   image: Pixels,
-  notes: { box: Box; points: Point[] }[],
+  /** What gets drawn for each note. */
+  notes: Point[][][],
   palette: Palette,
   taken: readonly string[] = [],
 ): NoteColor[] {
   const used = [...taken];
-  return notes.map(({ box, points }) => {
-    const pairs = neighbors(image, box, points);
-    const all = PALETTES[palette];
+  const all: readonly string[] = typeof palette === 'string' ? PALETTES[palette] : palette;
+  return notes.map((paths) => {
+    const pairs = neighbors(image, paths);
     const free = all.filter((color) => !used.includes(color));
     const options = (free.length > 0 ? free : all).map((color) => ({
       color,

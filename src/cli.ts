@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /**
- * annotated-screenshots <config> [--only a,b] [--sheets-only]
+ * annotated-screenshots <config> [--only a,b] [--sheets-only] [--strict]
  */
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
@@ -11,13 +11,15 @@ import { register } from 'tsx/esm/api';
 import { run } from './index.js';
 import type { Config } from './types.js';
 
-const USAGE = `Usage: annotated-screenshots <config> [--only name,name] [--sheets-only]
+const USAGE = `Usage: annotated-screenshots <config> [--only name,name] [--sheets-only] [--strict]
 
   <config>        A .ts, .mts, .js or .mjs file whose default export is a config
                   (see defineConfig).
   --only          Only these shots, by name.
   --sheets-only   Do not open the app: redraw the sheets from the last capture,
-                  with the legend texts as they are now in the config.`;
+                  with the legend texts as they are now in the config.
+  --strict        Fail if something is still wrong in a picture, like a line that
+                  covers text. Without it, it is only printed.`;
 
 function isConfig(value: unknown): value is Config {
   if (typeof value !== 'object' || value === null) return false;
@@ -70,10 +72,12 @@ async function main(args: string[]): Promise<void> {
       `${file} has to export a config as default (export default defineConfig({ ... }))`,
     );
 
+  let problems = 0;
   const sheets = await run(config, {
     baseDir: dirname(path),
     log: (line) => console.log(line),
     sheetsOnly: args.includes('--sheets-only'),
+    onProblem: () => problems++,
     ...(onlyValue === undefined
       ? {}
       : {
@@ -84,6 +88,10 @@ async function main(args: string[]): Promise<void> {
         }),
   });
   console.log(`${sheets.length} sheet(s) written`);
+  if (problems > 0) {
+    console.log(`${problems} problem(s) in the pictures, listed above`);
+    if (args.includes('--strict')) process.exitCode = 1;
+  }
 }
 
 main(process.argv.slice(2)).catch((error: unknown) => {

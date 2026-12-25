@@ -35,6 +35,26 @@ describe('end to end', () => {
     }
   });
 
+  it('gets to the cells of a table without going over the text around them', async () => {
+    const out = mkdtempSync(join(tmpdir(), 'annotated-screenshots-'));
+    const problems: string[] = [];
+    const shot = {
+      name: 'table',
+      url: 'index.html',
+      include: ['table'],
+      callouts: [
+        { selector: 'td:has-text("Northgate")', text: 'The city.' },
+        { selector: 'td:has-text("Reception")', text: 'Who to ask for.' },
+        { selector: 'text=Paused', text: 'Customers do not see it.' },
+      ],
+    };
+    await run(
+      { ...demo, outDir: out, shots: [shot] },
+      { onProblem: (_, p) => problems.push(p.message) },
+    );
+    expect(problems).toEqual([]);
+  });
+
   it('redraws the sheets with the current legend texts without opening the app', async () => {
     const out = mkdtempSync(join(tmpdir(), 'annotated-screenshots-'));
     const baseDir = fileURLToPath(new URL('../examples/demo/', import.meta.url));
