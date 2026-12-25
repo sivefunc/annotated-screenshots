@@ -21,21 +21,35 @@ export type Recording = {
 
 /** Keeps what a device shows, and where the finger is, while some steps run. */
 export class Recorder {
-  private readonly frames: Recording['frames'] = [];
+  private readonly frames: Frame[] = [];
   private readonly strokes: Stroke[] = [];
-  private isOn = true;
-  private readonly loop: Promise<void>;
+  /** When it has to end, even if something is still moving. */
+  private deadline = Infinity;
+  private loop: Promise<void> = Promise.resolve();
 
-  constructor(take: () => Promise<Buffer>) {
-    this.loop = this.keepTaking(take);
+  constructor(private readonly take: () => Promise<Buffer>) {}
+
+  /** Comes back once it has seen how everything was before the first step. */
+  async start(): Promise<void> {
+    await this.look();
+    this.loop = this.keepLooking();
   }
 
-  private async keepTaking(take: () => Promise<Buffer>): Promise<void> {
-    while (this.isOn) {
-      const time = Date.now();
-      const image = await take();
-      // The same screen twice is one frame that lasts longer.
-      if (this.frames.at(-1)?.image.equals(image) !== true) this.frames.push({ time, image });
+  /** Whether something changed. The same screen twice is one frame that lasts longer. */
+  private async look(): Promise<boolean> {
+    const time = Date.now();
+    const image = await this.take();
+    if (this.frames.at(-1)?.image.equals(image) === true) return false;
+    this.frames.push({ time, image });
+    return true;
+  }
+
+  private async keepLooking(): Promise<void> {
+    for (;;) {
+      // Asked before looking: only what is seen after the last step says how it ends.
+      const isEnding = this.deadline < Infinity;
+      const isMoving = await this.look();
+      if ((isEnding && !isMoving) || Date.now() > this.deadline) return;
     }
   }
 
@@ -45,10 +59,11 @@ export class Recorder {
     this.strokes.at(-1)?.push({ time: Date.now(), x, y });
   }
 
+  /** Ends once nothing moves. */
   async stop(): Promise<Omit<Recording, 'steps'>> {
-    this.isOn = false;
+    this.deadline = Date.now() + STILL;
     await this.loop;
-    return { frames: this.frames, strokes: this.strokes.filter((stroke) => stroke.length > 0) };
+    return { frames: this.frames, strokes: this.strokes };
   }
 }
 
@@ -56,6 +71,8 @@ export class Recorder {
 const LEAD = 400;
 const PAUSE = 250;
 const HOLD = 1_000;
+/** How long to wait at the end for everything to stop moving, in ms. */
+const STILL = 3_000;
 
 /** The last time something changed between two moments. */
 function lastChange({ frames, strokes }: Recording, from: number, to: number): number {
