@@ -1,0 +1,169 @@
+/**
+ * What an iPhone and an Android do the same way: finding things in the list of
+ * what is on the screen, and touching them there.
+ */
+import type { Box } from '../../layout.js';
+import { type Device, nameOf, pointOf } from '../device.js';
+import { allOf, type Element, findIn } from '../elements.js';
+import type { Recording } from '../recording.js';
+import type { Action, At, PhoneTarget, Version } from '../types.js';
+
+type Point = { x: number; y: number };
+
+const TIMEOUT = 15_000;
+/** How long the screen has to stop moving, and how many times to try for a picture and a list that agree. */
+const SETTLE = 8_000;
+const TRIES = 3;
+/** How many screens down to look for something. */
+const SCROLLS = 12;
+
+export const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
+
+export type PhoneOptions = {
+  target: PhoneTarget;
+  version: Version | undefined;
+  size: { width: number; height: number };
+  timeout?: number | undefined;
+};
+
+export abstract class Phone implements Device {
+  readonly label: string;
+  readonly version: Version | undefined;
+  readonly size: { width: number; height: number };
+  protected readonly target: PhoneTarget;
+  private readonly timeout: number;
+
+  protected constructor(kind: 'iphone' | 'android', options: PhoneOptions) {
+    this.version = options.version;
+    this.label = options.version === undefined ? kind : `${kind} ${options.version}`;
+    this.size = options.size;
+    this.target = options.target;
+    this.timeout = options.timeout ?? TIMEOUT;
+  }
+
+  /** Everything on the screen right now. */
+  abstract list(): Promise<Element>;
+  abstract screenshot(): Promise<Buffer>;
+  protected abstract tap(point: Point): Promise<void>;
+  protected abstract swipe(from: Point, to: Point, ms: number): Promise<void>;
+  /** Empties the field that was just tapped, which says `current`, and types in it. */
+  protected abstract type(text: string, current: string): Promise<void>;
+  /** Puts away what would be on top of the screen: the keyboard. */
+  protected abstract clear(): Promise<void>;
+  abstract open(link: string): Promise<void>;
+  abstract close(): Promise<void>;
+
+  async find(at: At): Promise<Box> {
+    return findIn(await this.list(), at, this.size, this.label);
+  }
+
+  /** Waits for something to show up. What is wrong with the config is not waited for. */
+  private async appear(at: At, why: string): Promise<{ box: Box; list: Element }> {
+    const deadline = Date.now() + this.timeout;
+    for (;;) {
+      const list = await this.list();
+      try {
+        return { box: findIn(list, at, this.size, this.label), list };
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        // Several of them are there too: that is enough to go on.
+        if (message.includes(' times, at ')) return { box: this.firstOf(list, at), list };
+        if (!message.includes('is not on the screen')) throw error;
+        if (Date.now() > deadline) {
+          throw new Error(`${this.label}: ${why}, ${nameOf(at)} never showed up. ${message}`, {
+            cause: error,
+          });
+        }
+      }
+      await wait(200);
+    }
+  }
+
+  private firstOf(list: Element, at: At): Box {
+    const first = typeof at === 'string' || 'box' in at ? at : { ...at, first: true };
+    return findIn(list, first, this.size, this.label);
+  }
+
+  async run(step: Action): Promise<void> {
+    if ('click' in step) {
+      await this.tap(middleOf((await this.appear(step.click, 'to touch it')).box));
+    } else if ('fill' in step) {
+      const { box, list } = await this.appear(step.fill, 'to fill it');
+      const current = allOf(list).find((one) => one.box?.x === box.x && one.box.y === box.y)?.text;
+      await this.tap(middleOf(box));
+      await this.type(step.value, current ?? '');
+    } else if ('scrollTo' in step) {
+      await this.scrollTo(step.scrollTo);
+    } else if ('drag' in step) {
+      const { from, to, ms = 400, times = 1 } = step.drag;
+      for (let time = 0; time < times; time++) {
+        await this.swipe(await pointOf(this, from), await pointOf(this, to), ms);
+      }
+    } else if ('wheel' in step) {
+      throw new Error(`${this.label}: a phone has no mouse wheel. Use \`drag\``);
+    }
+    if (step.waitFor !== undefined) await this.appear(step.waitFor, 'before going on');
+  }
+
+  private async scrollTo(at: At): Promise<void> {
+    const x = Math.round(this.size.width / 2);
+    let last = '';
+    for (let i = 0; i < SCROLLS; i++) {
+      const list = await this.list();
+      try {
+        findIn(list, at, this.size, this.label);
+        return;
+      } catch (error) {
+        if (!(error instanceof Error) || !error.message.includes('is not on the screen')) return;
+      }
+      const now = JSON.stringify(list);
+      if (now === last) break;
+      last = now;
+      const from = { x, y: Math.round(this.size.height * 0.7) };
+      await this.swipe(from, { x, y: Math.round(this.size.height * 0.35) }, 500);
+    }
+    throw new Error(`${this.label}: ${nameOf(at)} is not there to scroll to`);
+  }
+
+  /** Two lists in a row that are the same. */
+  private async settle(): Promise<Element> {
+    const deadline = Date.now() + SETTLE;
+    let last = await this.list();
+    while (Date.now() < deadline) {
+      await wait(150);
+      const now = await this.list();
+      if (JSON.stringify(now) === JSON.stringify(last)) return now;
+      last = now;
+    }
+    throw new Error(`${this.label}: the screen doesn't stop moving`);
+  }
+
+  /**
+   * The list and the picture are two different questions, and the screen can
+   * change between them. So: list, picture, and the list again. If it isn't the
+   * same any more, start over.
+   */
+  async capture(things: At[]): Promise<{ boxes: Box[]; image: Buffer }> {
+    await this.clear();
+    for (let i = 0; i < TRIES; i++) {
+      const list = await this.settle();
+      const image = await this.screenshot();
+      if (JSON.stringify(await this.list()) !== JSON.stringify(list)) continue;
+      return { boxes: things.map((at) => findIn(list, at, this.size, this.label)), image };
+    }
+    throw new Error(`${this.label}: the screen changes while its picture is being taken`);
+  }
+
+  record(): void {
+    throw new Error(`${this.label}: a video can only be made on the web for now`);
+  }
+
+  async stopRecording(): Promise<Omit<Recording, 'steps'>> {
+    return Promise.resolve({ frames: [], strokes: [] });
+  }
+}
+
+export const middleOf = (box: Box): Point => ({
+  x: Math.round(box.x + box.width / 2),
+  y: Math.round(box.y + box.height / 2),
+});

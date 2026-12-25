@@ -2,34 +2,21 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
 
-import type { Browser, Page } from 'playwright';
+import type { Browser } from 'playwright';
 
 import type { RunOptions } from '../index.js';
 import { decodePng } from '../place/pixels.js';
 import { describe, type Problem } from '../place/problems.js';
-import { contextOptions, DEFAULT_VIEWPORT, Sessions } from '../sessions.js';
+import { Sessions } from '../sessions.js';
 import type { Config } from '../types.js';
-import { captureDevices, captureName, checkNotes, type Filmed } from './capture.js';
+import { captureName, checkNotes, type Filmed } from './capture.js';
 import { keyOf } from './device.js';
 import { drawPicture } from './draw.js';
 import { panelOf, titleOf, viewOf } from './panel.js';
 import { openSaved, type Screen } from './saved.js';
+import { captureTarget, type Job, VERSIONS, versionsOf } from './targets.js';
 import type { Capture, Picture, SavedImage, TargetName, Version } from './types.js';
 import { checkFfmpeg, writeVideo } from './video.js';
-import { addressesOf, checkAnswers, WebDevice } from './web.js';
-
-const VERSIONS = ['before', 'after'] as const;
-
-/** Everything a picture needs to run. */
-type Job = {
-  browser: Browser;
-  config: Config;
-  picture: Picture;
-  sessions: Sessions;
-  baseDir: string;
-  rawDir: string;
-  options: RunOptions;
-};
 
 /** One image for the picture, or one for each side. */
 async function savedScreens(job: Job, image: NonNullable<Picture['image']>): Promise<Screen[]> {
@@ -77,58 +64,13 @@ async function readScreen(
   };
 }
 
-/** Takes every version that was asked for, all up and with the same steps done at once. */
-async function captureWeb(job: Job, versions: (Version | undefined)[]): Promise<Filmed[]> {
-  const { browser, config, picture, sessions, rawDir } = job;
-  const target = config.targets?.web;
-  if (target === undefined) throw new Error(`${picture.name}: the config has no \`targets.web\``);
-  const addresses = addressesOf(target, config.viewport ?? DEFAULT_VIEWPORT).filter((address) =>
-    versions.includes(address.version),
-  );
-  await Promise.all(addresses.map(checkAnswers));
-  const hide = config.hide ?? [];
-  const afterOpen = async (page: Page): Promise<void> => {
-    if (hide.length > 0) {
-      await page.addStyleTag({ content: `${hide.join(',')}{display:none!important}` });
-    }
-    await config.beforeShot?.(page, picture);
-  };
-  const devices: WebDevice[] = [];
-  try {
-    for (const address of addresses) {
-      const state = await sessions.contextState(picture.session, address.url);
-      devices.push(
-        await WebDevice.start(browser, address, {
-          context: {
-            ...contextOptions(config),
-            ...(state === undefined ? {} : { storageState: state }),
-          },
-          ...(config.clock === undefined ? {} : { clock: config.clock }),
-          timeout: config.timeout,
-          prepare: (page) => sessions.prepare(picture.session, page.context()),
-          afterOpen,
-        }),
-      );
-    }
-    return await captureDevices(devices, picture, 'web', rawDir);
-  } finally {
-    await Promise.all(devices.map((device) => device.close()));
-  }
-}
-
-/** The versions a target has: two, or a single one with no name. */
-function versionsOf(config: Config, target: TargetName): (Version | undefined)[] {
-  const written = config.targets?.[target];
-  return typeof written === 'object' && 'before' in written ? [...VERSIONS] : [undefined];
-}
-
 /** The screens of a picture on one target, and what was filmed. No screens, if the other side is still to be captured. */
 async function targetScreens(
   job: Job,
   target: TargetName,
 ): Promise<{ screens: Screen[]; filmed: Filmed[] }> {
-  const { config, picture, options } = job;
-  const versions = versionsOf(config, target);
+  const { picture, options } = job;
+  const versions = versionsOf(job, target);
   checkNotes(picture, versions);
   const { side } = options;
   if (side !== undefined && !versions.includes(side)) {
@@ -142,7 +84,7 @@ async function targetScreens(
     throw new Error(`${picture.name}: a video needs both versions in the same run, without --side`);
   }
   if (isFilmed && options.sheetsOnly !== true) await checkFfmpeg();
-  const filmed = options.sheetsOnly === true ? [] : await captureWeb(job, wanted);
+  const filmed = options.sheetsOnly === true ? [] : await captureTarget(job, target, wanted);
 
   const screens: Screen[] = [];
   for (const version of versions) {
