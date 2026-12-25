@@ -26,6 +26,8 @@ export default defineConfig({
         { waitFor: { id: 'messages' } },
         { drag: { from: ['38%', '33%'], to: ['38%', '73%'], ms: 480, times: 3 } },
       ],
+      // The same steps as a video too. It needs ffmpeg.
+      video: 'A finger drags the list down three times.',
       before: [
         {
           at: { text: 'See you at six!' },

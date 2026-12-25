@@ -5,7 +5,7 @@ import { fileURLToPath } from 'node:url';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 
 import { serve } from '../../examples/compare/serve.js';
-import { type Picture, run } from '../../src/index.js';
+import { run } from '../../src/index.js';
 import { newDir, readCapture, startApp, takeOn } from './app.js';
 
 const widthOf = (file: string): number => readFileSync(file).readUInt32BE(16);
@@ -22,7 +22,12 @@ describe('before and after', () => {
   it('drags with a finger on both, and only the fixed one moves', async () => {
     const { url, close } = await serve();
     process.env['APP'] = url;
-    const { default: example } = await import('../../examples/compare/annotate.config.js');
+    const { default: config } = await import('../../examples/compare/annotate.config.js');
+    // Its video is another test's.
+    const example = {
+      ...config,
+      shots: config.shots.map((shot) => ({ ...shot, video: false })),
+    };
     const dir = newDir();
     const baseDir = fileURLToPath(new URL('../../examples/compare/', import.meta.url));
     const problems: string[] = [];
@@ -44,7 +49,7 @@ describe('before and after', () => {
     expect(before['{"text":"See you at six!"}']?.y).toBeGreaterThan(600);
 
     // A new text is drawn without the app, which is already closed.
-    const [shot] = example.shots as Picture[];
+    const [shot] = example.shots;
     const edited = {
       ...example,
       outDir: dir,
