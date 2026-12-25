@@ -2,6 +2,7 @@
   "name": "annotated-screenshots",
   "version": "0.3.0",
   "description": "Annotated screenshots from one file: before and after a change with notes beside each side, or a screen with a close-up and a legend. On the web, iPhone and Android.",
+  "homepage": "https://annotated.joan.engineer",
   "license": "MIT",
   "author": "sivefunc (https://github.com/sivefunc)",
   "repository": {

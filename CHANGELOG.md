@@ -8,6 +8,7 @@
 - A field with a long text is really emptied before typing in it.
 - The skill works with Codex, Gemini CLI, Cursor and the other agents that read `SKILL.md`, and the README says how to add it to each one.
 - In the sandbox of a coding agent, where a browser can't start, the error says so and what to do.
+- A website, [annotated.joan.engineer](https://annotated.joan.engineer), where you can watch a config run line by line and point at things yourself.
 
 ## 0.2.1
 
