@@ -10,21 +10,23 @@
   font-display: swap;
 }
 
-/* The colors of the pictures. Only the notes have one: the rest of the page is ink. */
+/* The colors of the pictures. Only the notes and the two sides have one: the rest is ink. */
 :root {
   color-scheme: light dark;
   --page: light-dark(#fff, #0a0f1c);
+  --panel: light-dark(#f7f9fc, #0f1728);
   --ink: light-dark(#0f172a, #e6edf7);
   --soft: light-dark(#56627a, #93a1b8);
+  --faint: light-dark(#97a3b8, #5b6982);
   --rule: light-dark(#e2e7ef, #1f2a40);
-  --hover: light-dark(#f3f5f9, #121a2c);
   --before: light-dark(#dc2626, #f87171);
   --after: light-dark(#15803d, #4ade80);
-  --wire: light-dark(#7f8ca3, #6b7a94);
+  --blue: light-dark(#2563eb, #60a5fa);
+  --wire: light-dark(#7f8ca3, #7b8aa5);
   --sheet: #0f172a;
   --mono: 'Commit Mono', ui-monospace, Menlo, monospace;
   --ease: cubic-bezier(0.22, 0.8, 0.3, 1);
-  --gap: clamp(36px, 4.5vw, 72px);
+  --gap: clamp(32px, 4vw, 60px);
 }
 * {
   box-sizing: border-box;
@@ -45,28 +47,31 @@ body {
   overflow-x: clip;
 }
 .wrap {
-  max-width: 1480px;
+  max-width: 1440px;
   margin-inline: auto;
-  padding-inline: clamp(20px, 4vw, 56px);
+  padding-inline: clamp(18px, 4vw, 52px);
 }
 h1,
 h2,
+h3,
 p,
 pre,
-dl,
-dd,
 figure,
 ol {
   margin: 0;
   padding: 0;
 }
-a {
+ol {
+  list-style: none;
+}
+a,
+.link {
   color: inherit;
-  text-decoration-color: var(--wire);
-  text-decoration-thickness: 1px;
+  text-decoration: underline 1px var(--wire);
   text-underline-offset: 4px;
 }
-a:hover {
+a:hover,
+.link:hover {
   text-decoration-color: currentColor;
 }
 button {
@@ -79,12 +84,39 @@ button {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 2px solid #2563eb;
+  outline: 2px solid var(--blue);
   outline-offset: 3px;
   border-radius: 6px;
 }
-code {
+code,
+pre {
   font-family: var(--mono);
+}
+s {
+  color: var(--faint);
+  text-decoration: none;
+}
+q {
+  quotes: none;
+}
+
+/* The number of a note. */
+.number,
+.note i,
+.legend i,
+.writing i {
+  --b: #2563eb;
+  flex: none;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: var(--b);
+  color: #fff;
+  font:
+    700 13px/24px Figtree,
+    system-ui,
+    sans-serif;
+  text-align: center;
 }
 
 .top {
@@ -98,47 +130,91 @@ code {
   text-decoration: none;
 }
 .top a:hover {
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
+  text-decoration: underline 1px;
 }
 .name {
   font-weight: 650;
 }
 nav {
   display: flex;
-  gap: 22px;
+  gap: 24px;
   color: var(--soft);
 }
 
-.hero {
+/* The headline has a note, drawn as the tool draws them. */
+.head {
   display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
-  gap: 20px var(--gap);
-  align-items: end;
-  padding-block: clamp(24px, 4.5vh, 56px) clamp(32px, 5vh, 60px);
+  grid-template-columns: auto minmax(28px, 1fr) auto minmax(0, 400px);
+  align-items: center;
+  padding-block: clamp(26px, 5vh, 60px) clamp(34px, 5.4vh, 60px);
 }
 h1 {
-  font-size: clamp(44px, 6.1vw, 92px);
+  font-size: clamp(46px, 5.5vw, 80px);
   font-weight: 700;
-  line-height: 0.98;
+  line-height: 1;
   letter-spacing: -0.042em;
 }
-.hero p {
-  max-width: 50ch;
+h1 span {
+  position: relative;
+  display: inline-block;
+  padding: 0.03em 0.1em 0.11em;
+}
+h1 span::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border: 2.5px solid var(--blue);
+  border-radius: 0.14em;
+  animation: box 0.7s var(--ease) 0.2s both;
+}
+@keyframes box {
+  from {
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    clip-path: inset(0);
+  }
+}
+.head .line {
+  height: 2.5px;
+  background: var(--blue);
+  transform-origin: 0 0;
+  animation: grow 0.45s ease-in-out 0.75s both;
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
+}
+.head .number {
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  line-height: 32px;
+}
+.head > div {
+  padding-left: 16px;
+}
+.head p {
   color: var(--soft);
   text-wrap: pretty;
 }
 
 .copy {
-  position: relative;
-  display: inline-flex;
+  display: flex;
+  align-items: center;
+  width: fit-content;
   max-width: 100%;
   margin-top: 12px;
   padding: 8px 12px;
-  border-radius: 8px;
-  background: var(--hover);
+  border: 1px solid var(--rule);
+  border-radius: 9px;
+  background: var(--panel);
   font-size: 13.5px;
-  line-height: 1.5;
+  transition: border-color 0.2s;
+}
+.copy:hover {
+  border-color: var(--wire);
 }
 .copy code {
   overflow-wrap: anywhere;
@@ -146,66 +222,116 @@ h1 {
 .copy::after {
   content: 'Copy';
   flex: none;
-  width: 46px;
+  width: 48px;
   margin-left: 12px;
   color: var(--soft);
   text-align: right;
-}
-.copy:hover::after {
-  color: var(--ink);
 }
 .copy.done::after {
   content: 'Copied';
   color: var(--after);
 }
 
-/* What you write on the left, what comes out on the right. */
-.player {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
-  gap: var(--gap);
+/* A file: its name, and its lines. */
+.pane {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border: 1px solid var(--rule);
+  border-radius: 14px;
+  background: var(--panel);
+}
+.tab {
+  display: flex;
+  align-items: center;
+  padding: 9px 14px 9px 18px;
+  border-bottom: 1px solid var(--rule);
+  color: var(--soft);
+  font: 13px/1.6 var(--mono);
+}
+.tab span {
+  flex: 1;
+}
+.small {
+  color: var(--soft);
+  font:
+    14.5px Figtree,
+    system-ui,
+    sans-serif;
+}
+.small:hover {
+  color: var(--ink);
+}
+.small.done {
+  color: var(--after);
 }
 .code {
+  flex: 1;
   position: relative;
   height: 0;
-  min-height: 100%;
+  min-height: 0;
   overflow: auto;
+  padding: 12px 0;
   scrollbar-width: none;
-  font: 13px/1.56 var(--mono);
-  -webkit-mask: linear-gradient(#0000, #000 28px calc(100% - 28px), #0000);
-  mask: linear-gradient(#0000, #000 28px calc(100% - 28px), #0000);
-  padding-block: 22px;
+  counter-reset: line;
+  font-size: 12.5px;
+  line-height: 1.62;
 }
 .code div {
-  width: max-content;
-  padding-right: 10px;
+  min-width: max-content;
+  padding-right: 14px;
   white-space: pre;
-  opacity: 0.4;
-  transition: opacity 0.35s;
+  color: color-mix(in srgb, var(--ink) 52%, var(--panel));
+  transition:
+    color 0.3s,
+    background 0.3s;
+}
+.code div::before {
+  counter-increment: line;
+  content: counter(line);
+  display: inline-block;
+  width: 38px;
+  padding-right: 14px;
+  color: var(--faint);
+  text-align: right;
 }
 .code .step {
   cursor: pointer;
 }
 .code .step:hover {
-  opacity: 0.75;
+  color: var(--ink);
 }
 .code .now {
-  opacity: 1;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--c, var(--blue)) 11%, #0000);
+  box-shadow: inset 2.5px 0 var(--c, var(--blue));
 }
-.code s {
-  color: var(--soft);
-  text-decoration: none;
+.code b {
+  font-weight: 400;
 }
-.code .before {
+.code .now .before {
   color: var(--before);
 }
-.code .after {
+.code .now .after {
   color: var(--after);
 }
+.code.still {
+  flex: none;
+  height: auto;
+}
 
+/* What you write on the left, what comes out on the right. */
+.player {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 0.7fr) minmax(0, 1fr);
+  gap: 20px var(--gap);
+}
 .stage {
   position: relative;
+  width: 100%;
+  /* Its place is kept from the start, so that nothing moves when the picture comes. */
+  aspect-ratio: 980 / 676;
   overflow: hidden;
   border-radius: 14px;
   background: var(--sheet);
@@ -228,7 +354,7 @@ h1 {
 }
 @keyframes flash {
   12% {
-    opacity: 0.6;
+    opacity: 0.55;
   }
 }
 
@@ -236,7 +362,7 @@ h1 {
 .sheet {
   position: relative;
   width: fit-content;
-  padding: 18px 20px 22px;
+  padding: 32px 20px 22px;
   display: flex;
   gap: 26px;
   color: #e6edf7;
@@ -294,21 +420,6 @@ h1 {
   font-size: calc(15px * var(--read, 1));
   line-height: 1.3;
 }
-.sheet .note i,
-.legend i {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  color: #fff;
-  font:
-    700 13px/24px Inter,
-    -apple-system,
-    'Segoe UI',
-    Roboto,
-    sans-serif;
-  text-align: center;
-}
 .sheet b {
   font-weight: 650;
   color: #fff;
@@ -329,6 +440,7 @@ h1 {
   position: absolute;
   inset: 0;
   overflow: visible;
+  pointer-events: none;
 }
 
 /* A note arrives as it is read: the box, the line, the number, the text. */
@@ -337,8 +449,7 @@ h1 {
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
 }
-.stage circle,
-.stage .pin {
+.stage circle {
   opacity: 0;
 }
 .stage .note i {
@@ -349,55 +460,42 @@ h1 {
 }
 .stage .boxed rect {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.7s var(--ease) 0.25s;
-}
-.stage .boxed .pin {
-  opacity: 1;
-  transition: opacity 0.2s 0.7s;
+  transition: stroke-dashoffset 0.6s var(--ease) 0.1s;
 }
 .stage .drawn circle {
   opacity: 1;
-  transition: opacity 0.15s 0.8s;
+  transition: opacity 0.15s 0.55s;
 }
 .stage .drawn .route {
   stroke-dashoffset: 0;
-  transition: stroke-dashoffset 0.55s ease-in-out 0.8s;
+  transition: stroke-dashoffset 0.5s ease-in-out 0.55s;
 }
-.stage .drawn .note i,
 .stage .note.drawn i {
   transform: none;
-  transition: transform 0.35s cubic-bezier(0.3, 1.6, 0.5, 1) 1.3s;
+  transition: transform 0.3s var(--ease) 1s;
 }
-.stage .drawn .note span,
 .stage .note.drawn span {
   opacity: 1;
-  transition: opacity 0.4s 1.45s;
-}
-.stage .pin circle {
-  opacity: 1;
-}
-.pin text {
-  fill: #fff;
-  font:
-    700 17px Inter,
-    system-ui,
-    sans-serif;
-  text-anchor: middle;
+  transition: opacity 0.4s 1.1s;
 }
 .pin {
   display: none;
 }
+.pin text {
+  fill: #fff;
+  stroke: none;
+  font:
+    700 17px Figtree,
+    system-ui,
+    sans-serif;
+  text-anchor: middle;
+}
 
-/* Room for the wires to come in over the titles. */
-#stage .sheet {
-  padding-top: 32px;
-}
-#stage section > .row > div:not(.notes) {
+#stage section:not(.on) :is(.screen, h2) {
   opacity: 0.16;
-  transition: opacity 0.5s;
 }
-#stage section.on > .row > div:not(.notes) {
-  opacity: 1;
+#stage :is(.screen, h2) {
+  transition: opacity 0.5s;
 }
 #stage .cut {
   background: #1a2540;
@@ -420,6 +518,8 @@ h1 {
   position: absolute;
   left: 0;
   top: 0;
+  width: 390px;
+  height: 780px;
   border: 0;
   background: #f3f4f6;
   transform-origin: 0 0;
@@ -432,28 +532,25 @@ h1 {
 }
 .mark {
   position: absolute;
+  inset: 45px 3px 47px;
   border: 3px solid #38bdf8;
   border-radius: 8px;
   opacity: 0;
-  transform: scale(1.04);
-  transition:
-    opacity 0.3s,
-    transform 0.4s var(--ease);
+  transition: opacity 0.3s;
 }
 .mark.on {
   opacity: 1;
-  transform: none;
 }
 .finger {
   position: absolute;
-  width: 46px;
-  height: 46px;
-  margin: -23px 0 0 -23px;
+  width: 44px;
+  height: 44px;
+  margin: -22px 0 0 -22px;
   border-radius: 50%;
   background: #0ea5e94d;
   border: 2.5px solid #0ea5e9;
   opacity: 0;
-  scale: 1.5;
+  scale: 1.4;
   transition:
     opacity 0.18s,
     scale 0.18s;
@@ -463,6 +560,7 @@ h1 {
   scale: 1;
 }
 
+/* From the lines to what they do. */
 .wires {
   position: absolute;
   inset: 0;
@@ -473,14 +571,14 @@ h1 {
 }
 .wires path {
   fill: none;
-  stroke: var(--c, var(--wire));
+  stroke: var(--c);
   stroke-width: 1.5;
   stroke-dasharray: 1;
   animation: wire 0.6s ease-in-out both;
 }
 .wires circle {
-  fill: var(--c, var(--wire));
-  animation: dot 0.2s 0.5s both;
+  fill: var(--c);
+  animation: appear 0.2s 0.5s both;
 }
 .wires .start {
   animation-delay: 0s;
@@ -490,71 +588,91 @@ h1 {
     stroke-dashoffset: 1;
   }
 }
-@keyframes dot {
+@keyframes appear {
   from {
     opacity: 0;
   }
 }
 
+/* All the steps are in the page. They take the same place, and one shows at a time. */
 .say {
-  min-height: 118px;
-  padding-top: 20px;
+  display: grid;
+  gap: 16px;
+  padding-top: 16px;
 }
-.say h2 {
-  font-size: 22px;
+.js .say > li {
+  grid-area: 1 / 1;
+  visibility: hidden;
+}
+.js .say > .now {
+  visibility: visible;
+}
+.say h3 {
+  font-size: 21px;
   font-weight: 650;
-  line-height: 1.25;
+  line-height: 1.3;
   letter-spacing: -0.015em;
 }
 .say p {
-  margin-top: 2px;
   color: var(--soft);
 }
 .fact {
-  display: block;
-  margin-top: 8px;
+  display: inline-block;
+  margin-top: 6px;
   color: var(--soft);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
+  font-size: 12.5px;
 }
-.controls {
+
+.dock {
+  grid-column: 1 / -1;
   display: flex;
   align-items: center;
-  gap: 14px;
+  gap: 16px;
 }
 .play {
+  flex: none;
   display: grid;
   place-content: center;
   width: 44px;
   height: 44px;
-  margin-left: -14px;
+  border: 1px solid var(--rule);
+  border-radius: 50%;
+}
+.play:hover {
+  border-color: var(--wire);
 }
 .play svg {
-  width: 16px;
+  width: 15px;
   fill: currentColor;
 }
 .playing .is-play,
 .player:not(.playing) .is-pause {
   display: none;
 }
-.bars {
+.rail {
+  flex: 1;
   display: flex;
-  flex: 1;
-  gap: 5px;
+  gap: 8px;
 }
-.bars button {
+.rail button {
   flex: 1;
-  height: 32px;
+  height: 44px;
+  color: var(--soft);
+  font-size: 15px;
+  transition: color 0.2s;
 }
-.bars button::before {
+/* How far it has gone, over the name of each step. */
+.rail button::before {
   content: '';
   display: block;
   height: 3px;
+  margin: 6px 0 5px;
   border-radius: 2px;
   background: linear-gradient(var(--ink) 0 0) 0 / calc(var(--done, 0) * 100%) no-repeat var(--rule);
 }
-.bars button:hover::before {
-  background-color: var(--wire);
+.rail button:hover,
+.rail [aria-current] {
+  color: var(--ink);
 }
 
 .legend {
@@ -562,156 +680,246 @@ h1 {
 }
 
 .part {
-  padding-top: clamp(96px, 17vh, 184px);
+  padding-top: clamp(92px, 16vh, 170px);
 }
-.part > h2 {
-  max-width: 18ch;
+.intro {
+  display: grid;
+  grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  gap: 10px var(--gap);
+  align-items: end;
+  margin-bottom: clamp(24px, 4vh, 40px);
+}
+.intro h2 {
   font-size: clamp(32px, 4vw, 56px);
   font-weight: 700;
   line-height: 1.04;
-  letter-spacing: -0.034em;
+  letter-spacing: -0.036em;
   text-wrap: balance;
 }
-.split {
-  display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
-  gap: var(--gap);
-  margin-top: clamp(28px, 4vh, 48px);
-}
-.list button {
-  position: relative;
-  display: block;
-  width: 100%;
-  padding: 14px 0;
-  border-top: 1px solid var(--rule);
+.intro p {
+  max-width: 54ch;
+  padding-bottom: 4px;
   color: var(--soft);
-  transition: color 0.3s;
-}
-.list button:last-child {
-  border-bottom: 1px solid var(--rule);
-}
-.list button:hover,
-.list [aria-pressed='true'] {
-  color: var(--ink);
-}
-.list strong {
-  display: block;
-  font-size: 19px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-.list span {
-  display: block;
-  font-size: 16px;
-  color: var(--soft);
-}
-.list code {
-  display: block;
-  margin-top: 3px;
-  font-size: 13px;
-  color: var(--soft);
-  overflow-wrap: anywhere;
-}
-/* The same wire as above: from what you chose to what comes out. */
-.list button::before,
-.list button::after {
-  content: '';
-  position: absolute;
-  left: 100%;
-  top: 28px;
-  height: 1.5px;
-  width: var(--gap);
-  background: var(--wire);
-  transform: scaleX(0);
-  transform-origin: 0 0;
-}
-.list button::after {
-  left: calc(100% + var(--gap) - 4px);
-  top: 25px;
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  z-index: 1;
-}
-.list [aria-pressed='true']::before,
-.list [aria-pressed='true']::after {
-  transform: none;
-  transition: transform 0.4s ease-in-out;
-}
-.list [aria-pressed='true']::after {
-  transition: transform 0.15s 0.35s;
+  text-wrap: pretty;
 }
 
-#lines .split > :last-child {
+/* Tabs: a word with a line under the one that is on. */
+[role='tablist'] {
   display: flex;
-  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 4px 26px;
+  margin-bottom: 16px;
 }
-#table {
-  flex: 1;
+[role='tab'] {
+  padding: 5px 0;
+  border-bottom: 2px solid #0000;
+  color: var(--soft);
+  transition:
+    color 0.2s,
+    border-color 0.2s;
 }
-#table .cut img {
+[role='tab']:hover {
+  color: var(--ink);
+}
+[role='tab'][aria-selected='true'] {
+  color: var(--ink);
+  border-color: var(--ink);
+}
+
+/* Pointing at things. */
+.bench {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+  gap: 0 24px;
+}
+.bench [role='tablist'],
+.status {
+  grid-column: 1 / -1;
+}
+#try .sheet {
+  padding: 20px;
+}
+#try .note span {
+  overflow-wrap: break-word;
+}
+#try .cut img {
   display: block;
   width: 100%;
   height: 100%;
 }
-#table .seen {
+.seen {
   position: absolute;
   inset: 0;
   background: #0b1222;
   clip-path: inset(0 100% 0 0);
-  transition: clip-path 1.3s cubic-bezier(0.5, 0, 0.3, 1);
+  transition: clip-path 0.9s cubic-bezier(0.5, 0, 0.3, 1);
 }
-#table .seen img {
+.seen canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
   image-rendering: pixelated;
 }
-#table .scan {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: 2px;
-  background: #38bdf8;
-  opacity: 0;
-}
-#table .reading .seen {
+.reading .seen {
   clip-path: inset(0);
 }
-#table .reading .scan {
-  animation: scan 1.3s cubic-bezier(0.5, 0, 0.3, 1);
-}
-@keyframes scan {
-  from {
-    opacity: 1;
-    left: 0;
-  }
-  to {
-    opacity: 1;
-    left: 100%;
-  }
-}
-#table .tries path {
+.tries path {
   fill: none;
   stroke: #38bdf8;
-  stroke-width: 1;
   stroke-dasharray: 1;
   stroke-dashoffset: 1;
   opacity: 0;
-  transition: opacity 0.5s;
 }
-#table .tries .over {
+.tries .over {
   stroke: #f87171;
 }
-#table .trying .tries path {
+.trying .tries path {
   opacity: 0.8;
   stroke-dashoffset: 0;
   transition: stroke-dashoffset 0.7s ease-in-out calc(var(--i) * 6ms);
 }
-#table .trying .tries .over {
-  opacity: 0.32;
+.trying .tries .over {
+  opacity: 0.35;
+}
+.targets {
+  position: absolute;
+  inset: 0;
+}
+.targets button {
+  position: absolute;
+  border: 2px dashed #0000;
+  border-radius: 7px;
+  cursor: crosshair;
+  transition: border-color 0.15s;
+}
+.targets button:hover,
+.targets button:focus-visible {
+  border-color: #0ea5e9;
+}
+.targets button[aria-pressed='true'] {
+  border-color: #0000;
+}
+/* Until somebody clicks, one of them says that it can be clicked. */
+#try:not(.touched) .hint {
+  animation: hint 2.4s ease-in-out infinite;
+}
+@keyframes hint {
+  50% {
+    border-color: #0ea5e9;
+  }
+}
+.status {
+  margin-top: 12px;
+  color: var(--soft);
+  font-size: 16px;
+}
+.has-problem .status {
+  color: var(--before);
+}
+.writing {
+  flex: 1;
+  padding: 14px 18px;
+  font-size: 13px;
+}
+.writing li {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 12px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--rule);
+}
+.writing li:first-child {
+  margin-top: 8px;
+  border-top: 1px solid var(--rule);
+}
+.writing ol:not(:empty) + code {
+  display: block;
+  margin-top: 10px;
+}
+.writing li code {
+  display: block;
+  padding-right: 60px;
+  overflow-wrap: anywhere;
+}
+.writing label {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  margin-top: 6px;
+}
+.writing label code {
+  padding: 0;
+}
+.writing input {
+  width: 100%;
+  padding: 5px 9px;
+  border: 1px solid var(--rule);
+  border-radius: 7px;
+  background: var(--page);
+  color: var(--ink);
+  font: 13px var(--mono);
+}
+.writing input:hover {
+  border-color: var(--wire);
+}
+.writing input:focus {
+  outline: 2px solid var(--blue);
+  outline-offset: 0;
+  border-color: #0000;
+}
+.writing li button {
+  position: absolute;
+  top: 10px;
+  right: 0;
+  color: var(--soft);
+  font:
+    14.5px Figtree,
+    system-ui,
+    sans-serif;
+}
+.writing li button:hover {
+  color: var(--ink);
 }
 
-#more figure {
+/* The other pictures. All of them are in the page, and the tabs show one. */
+article {
+  display: grid;
+  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
+  gap: 24px var(--gap);
+  animation: appear 0.35s;
+}
+article[hidden] {
+  display: none;
+}
+article + article {
+  margin-top: 40px;
+}
+.js article + article {
+  margin-top: 0;
+}
+article h3 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+}
+.about p {
+  max-width: 46ch;
+  margin-top: 2px;
+}
+.about p + p {
+  color: var(--soft);
+}
+article .pane {
+  margin-top: 20px;
+}
+article .code {
+  min-height: 246px;
+}
+figure {
   position: relative;
+  width: 100%;
   min-height: 100%;
   aspect-ratio: 980 / 690;
   overflow: hidden;
@@ -719,78 +927,130 @@ h1 {
   background: var(--sheet);
   box-shadow: 0 0 0 1px light-dark(#0f172a00, #1f2a40);
 }
-#more figure > * {
+figure > * {
   position: absolute;
   inset: 0;
-  opacity: 0;
-  visibility: hidden;
-  transition:
-    opacity 0.4s,
-    visibility 0s 0.4s;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  width: 100%;
+  height: 100%;
 }
-#more video {
+figure button {
+  cursor: zoom-in;
+}
+figure button:focus-visible {
+  outline-offset: -4px;
+}
+figure :is(img, video) {
   width: 100%;
   height: 100%;
   object-fit: contain;
 }
-#more a {
-  display: grid;
-  grid-template: 100% / 100%;
-  place-items: center;
-  cursor: zoom-in;
-}
-#more img {
-  width: auto;
-  height: auto;
-  max-width: 100%;
-  max-height: 100%;
-}
 /* The only one with a light ground: a sheet of paper, with some air around it. */
-#more [href$='sheet.webp'] {
-  padding: 3.5%;
-}
-#more [href$='sheet.webp'] img {
+figure [src$='sheet.webp'] {
+  width: 93%;
+  height: auto;
+  margin: auto;
   border-radius: 8px;
 }
-#more figure > .on {
-  opacity: 1;
-  visibility: visible;
-  transition: opacity 0.4s;
+
+/* Without JavaScript there is nothing to press: what is left is all there is to read. */
+html:not(.js) :is(#stage, .dock, .bench, .places, .small),
+html:not(.js) .copy::after {
+  display: none;
+}
+noscript img {
+  display: block;
+  width: 100%;
+  height: auto;
+  border-radius: 14px;
+}
+.unseen {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+dialog {
+  max-width: 96vw;
+  max-height: 94vh;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  cursor: zoom-out;
+}
+dialog::backdrop {
+  background: #0a0f1cd9;
+}
+dialog img {
+  display: block;
+  max-width: 96vw;
+  max-height: 94vh;
 }
 
-#start dl {
-  margin-top: clamp(28px, 4vh, 48px);
-}
-#start dl > div {
+.steps {
   display: grid;
-  grid-template-columns: minmax(0, 0.72fr) minmax(0, 1fr);
-  gap: 4px var(--gap);
-  padding-block: 18px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px;
+}
+.steps li {
+  position: relative;
+}
+/* The line from one number to the next. */
+.steps li:not(:last-child)::before {
+  content: '';
+  position: absolute;
+  left: 44px;
+  top: 15px;
+  width: calc(100% - 24px);
+  height: 1.5px;
+  background: var(--rule);
+}
+.steps .number {
+  display: block;
+  width: 32px;
+  height: 32px;
+  background: var(--ink);
+  color: var(--page);
+  font-size: 16px;
+  line-height: 32px;
+}
+.steps h3,
+.agent h3 {
+  font-size: 21px;
+  font-weight: 650;
+  letter-spacing: -0.015em;
+}
+.steps h3 {
+  margin-top: 14px;
+}
+.steps p,
+.agent p {
+  max-width: 54ch;
+  color: var(--soft);
+}
+.steps .copy {
+  margin-top: 8px;
+}
+.link.done {
+  color: var(--after);
+}
+.agent {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px 32px;
+  margin-top: 48px;
+  padding-top: 28px;
   border-top: 1px solid var(--rule);
 }
-#start dt {
-  font-size: 19px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-#start dd {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 8px;
-}
-#start .copy {
-  margin: -5px 0;
-}
-#start .copy + .copy {
-  margin-top: 4px;
-}
-#start p {
-  max-width: 58ch;
-}
-#start .copy + p {
-  margin-top: 6px;
-  color: var(--soft);
+.agent .copy {
+  margin-top: 0;
 }
 
 footer {
@@ -798,37 +1058,74 @@ footer {
   flex-wrap: wrap;
   justify-content: space-between;
   gap: 4px 32px;
-  padding-block: clamp(80px, 12vh, 130px) 40px;
+  padding-block: clamp(72px, 12vh, 120px) 40px;
   color: var(--soft);
-  font-size: 15px;
+  font-size: 15.5px;
+}
+footer p:last-child {
+  display: flex;
+  gap: 22px;
 }
 
+@media (min-width: 941px) {
+  h1 {
+    white-space: nowrap;
+  }
+}
 @media (max-width: 940px) {
-  .hero,
-  .split,
+  .head,
   .player,
-  #start dl > div {
+  .intro,
+  .bench,
+  article,
+  .steps {
     grid-template-columns: minmax(0, 1fr);
   }
-  .hero,
-  .split {
-    gap: 20px;
+  .head .line,
+  .wires {
+    display: none;
+  }
+  .head > div {
+    padding: 0;
+  }
+  .head .number {
+    margin-block: 18px 10px;
   }
   .player {
     gap: 14px;
   }
-  .code {
-    height: 176px;
+  .player .code {
+    flex: none;
+    height: 164px;
+  }
+  .bench .pane {
+    margin-top: 16px;
+  }
+  .status {
+    grid-row: 3;
+  }
+  article .code {
     min-height: 0;
-    font-size: 12px;
   }
-  .wires,
-  .list button::before,
-  .list button::after {
-    display: none;
-  }
-  .part .split > :last-child {
+  article figure {
     order: -1;
+    min-height: 0;
+  }
+  .steps li {
+    padding-left: 50px;
+  }
+  .steps .number {
+    position: absolute;
+    left: 0;
+  }
+  .steps h3 {
+    margin-top: 0;
+  }
+  .steps li:not(:last-child)::before {
+    left: 15px;
+    top: 42px;
+    width: 1.5px;
+    height: calc(100% - 20px);
   }
 }
 
@@ -841,7 +1138,7 @@ footer {
     overflow: hidden;
   }
   #stage .route,
-  #stage .screen circle:not(.pin circle) {
+  #stage .screen > svg > circle {
     display: none;
   }
   .pin {
@@ -851,9 +1148,8 @@ footer {
     display: grid;
     gap: 6px;
     margin-top: 12px;
-    list-style: none;
     font-size: 15px;
-    line-height: 1.4;
+    line-height: 1.5;
   }
   .legend li {
     display: flex;
@@ -867,7 +1163,21 @@ footer {
   }
   .say {
     padding-top: 12px;
-    min-height: 142px;
+  }
+  .rail {
+    gap: 5px;
+  }
+  .rail button {
+    font-size: 0;
+  }
+  .rail button::before {
+    margin-top: 20px;
+  }
+  .writing input {
+    font-size: 16px;
+  }
+  #try .sheet {
+    padding: 14px;
   }
 }
 

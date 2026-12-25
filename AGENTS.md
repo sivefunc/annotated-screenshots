@@ -19,7 +19,8 @@ These rules are for every change, by a person or by an agent.
 | `bun run demo`                              | Draws the sheets of a small page, in `examples/demo/out`                                 |
 | `bun run demo:compare`                      | Draws a before and after, and its video, in `examples/compare/out`. Needs `ffmpeg`       |
 | `examples/phones/build.sh ios` or `android` | Builds the two versions of the example app, in seconds                                   |
-| `bun run site:record`                       | Runs the tool again for the website, in `site/public`. With `--video`, its video too     |
+| `bun run site:build`                        | Writes what the website publishes. After a change in `site`, `docs`, `skills` or `place` |
+| `bun run site:record`                       | Runs the tool again for the website, and builds it. About 15 seconds                     |
 
 Bun is only for working here. The library and its tests run on Node, 22.12 or newer, so there is no `Bun.*` in `src/`.
 
@@ -66,8 +67,10 @@ docs/                      the reference. It goes in the package too
 examples/                  demo (sheets), compare (web, images, video), phones
 site/                      the website, annotated.joan.engineer. It is not in the package
   annotate.config.ts       the file it shows, line by line
-  record.ts                runs it for real, and writes public/run.js and public/pictures
-  public/                  the page: plain HTML, CSS and JavaScript, with nothing to build
+  record.ts                runs it for real, and writes recorded.json and public/pictures
+  page/                    content.ts is what it says. index.html, player.js, try.js, more.js
+  build.ts                 makes index.html, its Markdown, llms.txt and the copies of docs/
+  public/                  what gets published. Only style.css, 404.html and _headers are written by hand
 ```
 
 ### The way of a picture
@@ -112,9 +115,12 @@ Read the part you are going to touch.
 
 ### The website
 
-- It shows nothing that didn't run. The steps, the finger, the lines it tries and the notes come from `site/record.ts`. After a change in how pictures are drawn, record it again and look at the page.
+- It shows nothing that didn't run. The steps, the finger and the first picture come from `site/record.ts`. Where you point at things yourself, the page runs the real `src/place`. After a change in how pictures are drawn, record it again and look at the page.
+- It is minimal on purpose. Glass, glow and 3D were tried, and it was too much. Only the notes and the two sides have a color.
 - The two chats are the real page of `examples/compare` in an `iframe`, moved as the recording says. The picture is the HTML that `draw.ts` made, so its rules are copied in `style.css`.
-- `STEPS` in `main.js` finds its lines by what they say. If one is not in the file any more, the page stops with an error, and a test sees it.
+- All its text is in the HTML, and JavaScript only shows a part at a time. Search engines and language models read the page without running it.
+- A change in `docs/` or in the skill has to go through `bun run site:build`: the site has a copy for language models. CI fails if what is published is not what the sources give.
+- `STEPS` in `page/player.js` finds its lines by what they say. If one is not in the file any more, the page stops with an error, and a test sees it.
 - `(cd site && cf deploy public)` publishes it, with `--dry-run` to only check. Only the maintainer does it.
 
 ### Phones

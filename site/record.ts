@@ -1,7 +1,8 @@
 /**
  * `bun run site:record`: runs the tool for real and keeps what the website
- * replays: the lines of the config, how the finger and the list moved, and the
- * picture as the tool drew it. Nothing on the page was placed by hand.
+ * shows: the lines of the config, how the finger and the list moved, the picture
+ * as the tool drew it, and where things are on a screen. Nothing on the page was
+ * placed by hand.
  *
  * With `--video` it films the example again too. That needs ffmpeg.
  */
@@ -14,19 +15,16 @@ import { fileURLToPath } from 'node:url';
 import type { Browser, BrowserContext, Page } from 'playwright';
 
 import { serve } from '../examples/compare/serve.js';
-import { decodePng, defineConfig, launchBrowser, run } from '../src/index.js';
-import type { Box } from '../src/index.js';
+import { decodePng, launchBrowser, type Pixels, run } from '../src/index.js';
 import { runPictures } from '../src/picture/index.js';
-import type { Capture } from '../src/picture/types.js';
-import { padBoxes } from '../src/place/boxes.js';
-import { type Costs, costsOf, INK, inkMap, PLAIN, RULE } from '../src/place/ink.js';
-import { candidateLines, type Point, segmentsOf } from '../src/place/lines.js';
+import { layoutsFor } from '../src/picture/layout.js';
+import type { At, Capture } from '../src/picture/types.js';
+import { addressesOf, WebDevice } from '../src/picture/web.js';
 import { cut, shrink } from '../src/place/pixels.js';
 import config from './annotate.config.js';
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
-const PUBLIC = here('./public/');
-const PICTURES = join(PUBLIC, 'pictures');
+const PICTURES = here('./public/pictures/');
 
 /** What a finger did, and where the list was: [ms, x, y, is it down, scrollTop]. */
 type Sample = [number, number, number, 0 | 1, number];
@@ -112,30 +110,6 @@ async function toWebp(browser: Browser, image: Buffer, file: string, quality: nu
   await page.close();
 }
 
-/** What the tool sees: text in one color, borders in another, and nothing else. */
-async function drawInk(browser: Browser, ink: ReturnType<typeof inkMap>): Promise<void> {
-  const page = await browser.newPage();
-  const data = await page.evaluate(
-    ({ width, height, kind, plain, rule }) => {
-      const canvas = document.createElement('canvas');
-      canvas.width = width;
-      canvas.height = height;
-      const context = canvas.getContext('2d');
-      const image = context?.createImageData(width, height);
-      if (!context || !image) throw new Error('no canvas');
-      kind.forEach((what, i) => {
-        if (what === plain) return;
-        image.data.set(what === rule ? [71, 85, 105, 255] : [226, 232, 240, 255], i * 4);
-      });
-      context.putImageData(image, 0, 0);
-      return canvas.toDataURL('image/png');
-    },
-    { ...ink, kind: [...ink.kind], plain: PLAIN, rule: RULE },
-  );
-  await writeFile(join(PICTURES, 'ink.png'), Buffer.from(data.split(',')[1] ?? '', 'base64'));
-  await page.close();
-}
-
 const browser = await launchBrowser(config);
 const baseDir = await mkdtemp(join(tmpdir(), 'annotated-screenshots-site-'));
 const options = {
@@ -144,12 +118,33 @@ const options = {
     throw new Error(`${name} has something wrong: ${JSON.stringify(problem)}`);
   },
 };
+/** Plain pixels as a PNG, in an address the page can read back without a server. */
+async function toPng({ data, width, height }: Pixels): Promise<string> {
+  const page = await browser.newPage();
+  const url = await page.evaluate(
+    ({ values, w, h }) => {
+      const canvas = document.createElement('canvas');
+      canvas.width = w;
+      canvas.height = h;
+      const context = canvas.getContext('2d');
+      const image = context?.createImageData(w, h);
+      if (!context || !image) throw new Error('no canvas');
+      for (let i = 0; i < w * h; i++) {
+        image.data.set([...values.slice(i * 3, i * 3 + 3), 255], i * 4);
+      }
+      context.putImageData(image, 0, 0);
+      return canvas.toDataURL('image/png');
+    },
+    { values: [...data], w: width, h: height },
+  );
+  await page.close();
+  return url;
+}
 const readRaw = async (name: string): Promise<Capture> =>
   JSON.parse(await readFile(join(baseDir, `screenshots/raw/${name}.json`), 'utf8')) as Capture;
 
 /** The one that runs line by line. */
-async function recordRun() {
-  const chat = await readFile(here('../examples/compare/chat.html'), 'utf8');
+async function recordRun(chat: string) {
   const closers = await Promise.all([
     serveVersion(chat, 4310, 'before'),
     serveVersion(chat, 4311, 'after'),
@@ -165,6 +160,8 @@ async function recordRun() {
   });
   await runPictures(watched, config, config.shots, options);
   for (const close of closers) close();
+  const picture = await readFile(join(baseDir, 'screenshots/finger-scroll.web.png'));
+  await toWebp(browser, picture, 'web.webp', 0.9);
   const raws = await Promise.all(
     ['before', 'after'].map((version) => readRaw(`finger-scroll.web.${version}`)),
   );
@@ -177,120 +174,63 @@ async function recordRun() {
   };
 }
 
-const TABLE = new URL('../examples/demo/index.html', import.meta.url).href;
-const TABLE_SCREEN = { width: 860, height: 600 };
-const PADDING = 12;
-/** How many of the lines it tried go on the page. */
-const SHOWN = 170;
+const SCREEN = new URL('../examples/demo/index.html', import.meta.url).href;
+const SCREEN_SIZE = { width: 880, height: 452 };
+/** What can be pointed at there, as it would be written in a config. */
+const THINGS: At[] = [
+  'h1',
+  { id: 'search' },
+  { id: 'new-location' },
+  ...['Name', 'City', 'Contact', 'Status'].map((text) => ({ text })),
+  ...['Riverside Library', 'Riverside', 'Front desk'].map((text) => ({ text })),
+  ...['North Station Kiosk', 'Northgate', 'Kiosk staff'].map((text) => ({ text })),
+  ...['Harbor Community Center', 'Port Harbor', 'Reception', 'Paused'].map((text) => ({ text })),
+  ...['Hillside Market', 'Hillside', 'Store manager'].map((text) => ({ text })),
+  ...[1, 2, 4].map((row) => `#rows tr:nth-child(${row}) .pill`),
+];
 
-/** The one that shows how a line finds its way. */
-async function recordTable() {
-  const named = [{ text: 'Northgate' }, { text: 'Paused' }];
-  const table = defineConfig({
-    outDir: 'screenshots',
-    targets: { web: { url: TABLE, viewport: TABLE_SCREEN } },
-    shots: [
-      {
-        name: 'table',
-        open: '',
-        steps: [{ waitFor: 'table' }],
-        crop: 'table',
-        padding: PADDING,
-        notes: [
-          { at: { text: 'Northgate' }, note: 'Customers see the **city** at checkout.' },
-          { at: { text: 'Paused' }, note: 'No orders come here.' },
-        ],
-      },
-    ],
-  });
-  let sheet: string | undefined;
-  let drawn = { width: 0, height: 0 };
-  const watched = watching(browser, async (page) => {
-    const screen = page.locator('.sheet .screen');
-    if ((await screen.count()) === 0) return;
-    drawn = (await screen.boundingBox()) ?? drawn;
-    sheet = await sheetOf(page);
-  });
-  await runPictures(watched, table, table.shots, options);
-
-  // The same questions the tool asks to place its lines, to show the answers.
-  const { size, boxes } = await readRaw('table.web');
-  const found = (key: string): Box => {
-    const box = boxes[key];
-    if (box === undefined) throw new Error(`${key} is not in ${Object.keys(boxes).join(', ')}`);
-    return box;
-  };
-  const around = found('table');
-  const view = {
-    x: around.x - PADDING,
-    y: around.y - PADDING,
-    width: around.width + 2 * PADDING,
-    height: around.height + 2 * PADDING,
-  };
-  const pixels = decodePng(await readFile(join(baseDir, 'screenshots/raw/table.web.png')));
-  const density = pixels.width / size.width;
+/** The one to point at things on: the page places the notes itself, with the code in src/place. */
+async function recordScreen() {
+  const [address] = addressesOf({ url: SCREEN }, SCREEN_SIZE);
+  if (address === undefined) throw new Error('there is no address');
+  const device = await WebDevice.start(browser, address, { context: { deviceScaleFactor: 2 } });
+  await device.open('');
+  const { boxes, image } = await device.capture(['main', ...THINGS]);
+  await device.close();
+  const [view, ...found] = boxes;
+  if (view === undefined) throw new Error('there is no main');
+  const [layout] = layoutsFor([view], true);
+  const scale = layout?.scales[0] ?? 1;
+  const width = Math.round(view.width * scale);
+  const height = Math.round(view.height * scale);
+  const pixels = decodePng(image);
+  const density = pixels.width / SCREEN_SIZE.width;
   const shown = cut(pixels, {
     x: view.x * density,
     y: view.y * density,
     width: view.width * density,
     height: view.height * density,
   });
-  const width = Math.round(drawn.width);
-  const height = Math.round(drawn.height);
-  const scale = width / view.width;
-  const ink = inkMap(shrink(shown, width, height));
-  const targets = named.map((thing) => {
-    const box = found(JSON.stringify(thing));
-    return {
-      x: (box.x - view.x) * scale,
-      y: (box.y - view.y) * scale,
-      width: box.width * scale,
-      height: box.height * scale,
-    };
-  });
-  const costs = costsOf(ink);
-  const padded = padBoxes(costsOf(ink, 0.25), targets);
-  const isInk = (x: number, y: number): boolean =>
-    ink.kind[Math.round(y) * width + Math.round(x)] === INK;
-  /** Whether a straight part runs over text, in steps of 1 px. */
-  const covers = ([x1, y1]: Point, [x2, y2]: Point): boolean => {
-    const length = Math.max(Math.abs(x2 - x1), Math.abs(y2 - y1));
-    return Array.from({ length }, (_, i) => i / length).some((part) =>
-      isInk(x1 + (x2 - x1) * part, y1 + (y2 - y1) * part),
-    );
-  };
-  // Every line it tries ends with a level part, so that is where they can be seen.
-  const tried = padded.flatMap((box, i) => {
-    const lines: [points: Point[], isOverText: boolean][] = [];
-    const listening: Costs = {
-      ...costs,
-      across: (y, from, to) => {
-        const bottom = box.y + box.height;
-        const points: Point[] = [
-          [from, y],
-          [to, y],
-        ];
-        // The ones with a turn leave through the top or the bottom of the box.
-        if (y < box.y) points.unshift([from, box.y]);
-        if (y > bottom) points.unshift([from, bottom]);
-        lines.push([
-          points.map(([x, at]) => [Math.round(x), Math.round(at)]),
-          segmentsOf(points).some(([a, b]) => covers(a, b)),
-        ]);
-        return costs.across(y, from, to);
-      },
-    };
-    candidateLines(listening, padded, i, ['left', 'right']);
-    return lines;
-  });
-  const every = Math.ceil(tried.length / SHOWN);
-  const lines = tried.filter((_, i) => i % every === 0);
-  await drawInk(browser, ink);
-  const page = await browser.newPage({ viewport: TABLE_SCREEN, deviceScaleFactor: 2 });
-  await page.goto(TABLE);
-  await toWebp(browser, await page.screenshot({ clip: view }), 'table.webp', 0.92);
+  const page = await browser.newPage({ viewport: SCREEN_SIZE, deviceScaleFactor: 2 });
+  await page.goto(SCREEN);
+  await toWebp(browser, await page.screenshot({ clip: view }), 'screen.webp', 0.92);
   await page.close();
-  return { sheet, width, height, lines, tried: tried.length };
+  return {
+    width,
+    height,
+    noteWidth: layout?.noteWidth,
+    // At the size it is drawn, which is what the tool looks at.
+    pixels: await toPng(shrink(shown, width, height)),
+    things: found.map((box, i) => ({
+      at: THINGS[i],
+      box: {
+        x: (box.x - view.x) * scale,
+        y: (box.y - view.y) * scale,
+        width: box.width * scale,
+        height: box.height * scale,
+      },
+    })),
+  };
 }
 
 /** The same pictures as the README. The phones are not turned on for this. */
@@ -313,22 +253,19 @@ async function film(): Promise<void> {
 }
 
 await mkdir(PICTURES, { recursive: true });
-const [recorded, table] = await Promise.all([recordRun(), recordTable(), copyPictures()]);
+const chat = await readFile(here('../examples/compare/chat.html'), 'utf8');
+const [recorded, screen] = await Promise.all([recordRun(chat), recordScreen(), copyPictures()]);
 // On its own: how smooth it is depends on nothing else running.
 if (process.argv.includes('--video')) await film();
 await browser.close();
 await rm(baseDir, { recursive: true });
 
 const source = await readFile(here('./annotate.config.ts'), 'utf8');
-const RUN = {
-  config: source.replace('../src/index.js', 'annotated-screenshots').trimEnd(),
-  ...recorded,
-  table,
-};
 await writeFile(
-  join(PUBLIC, 'run.js'),
-  `// Written by site/record.ts. Don't edit it: run \`bun run site:record\`.\nwindow.RUN = ${JSON.stringify(RUN)};\n`,
-);
-console.log(
-  `site/public/run.js: ${table.tried} lines tried for the table, ${table.lines.length} of them shown`,
+  here('./recorded.json'),
+  JSON.stringify({
+    config: source.replace('../src/index.js', 'annotated-screenshots').trimEnd(),
+    ...recorded,
+    screen,
+  }),
 );

@@ -1,0 +1,205 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{{title}}</title>
+    <meta name="description" content="{{description}}" />
+    <link rel="canonical" href="{{site}}" />
+    <link rel="alternate" type="text/markdown" href="{{site}}index.md" />
+    <link rel="describedby" type="text/plain" href="{{site}}llms.txt" />
+    <meta property="og:site_name" content="annotated-screenshots" />
+    <meta property="og:title" content="{{title}}" />
+    <meta property="og:description" content="{{description}}" />
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="{{site}}" />
+    <meta property="og:image" content="{{site}}social.png" />
+    <meta property="og:image:width" content="1280" />
+    <meta property="og:image:height" content="640" />
+    <meta
+      property="og:image:alt"
+      content="annotated-screenshots. Before and after, with notes. Web, iPhone and Android, from one file."
+    />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0a0f1c" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" href="icon.svg" type="image/svg+xml" />
+    <link rel="preload" href="fonts/figtree.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="style.css" />
+    <script type="application/ld+json">
+      {{about}}
+    </script>
+    <script>
+      document.documentElement.classList.add('js');
+    </script>
+    <script src="page.js" defer></script>
+  </head>
+  <body>
+    <header class="wrap top">
+      <a class="name" href="/">annotated-screenshots</a>
+      <nav aria-label="Links">
+        <a href="#try">Try it</a>
+        <a href="#start">Start</a>
+        <a href="{{repo}}">GitHub</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="wrap">
+        <div class="head">
+          <h1>Show what <span>changed.</span></h1>
+          <i class="line"></i>
+          <b class="number" aria-hidden="true">1</b>
+          <div>
+            <p>
+              Write once what to open, what to do and what to say. The tool runs your app without
+              the change and with it, and draws the picture: before and after, with notes.
+            </p>
+            <button class="copy" type="button" data-copy="npm i -D annotated-screenshots">
+              <code>npm i -D annotated-screenshots</code>
+            </button>
+          </div>
+        </div>
+
+        <h2 class="unseen">How the file runs, line by line</h2>
+        <div class="player">
+          <div class="pane">
+            <div class="tab">
+              <span>annotate.config.ts</span>
+              <button class="small" type="button">Copy</button>
+            </div>
+            <pre class="code" tabindex="0" aria-label="annotate.config.ts">{{config}}</pre>
+          </div>
+          <div>
+            <div class="stage" id="stage"></div>
+            <noscript>
+              <img
+                src="pictures/web.webp"
+                width="1960"
+                height="1326"
+                alt="Two phone screens side by side. Before, three drags leave the last message where it was. After, they bring older messages in"
+              />
+            </noscript>
+            <ol class="legend" aria-label="Notes"></ol>
+            <ol class="say">
+              {{steps}}
+            </ol>
+          </div>
+          <div class="dock">
+            <button class="play" type="button" aria-label="Pause">
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path class="is-play" d="M4 2.5v11l9-5.5z" />
+                <path class="is-pause" d="M3.5 2.5h3v11h-3zM9.5 2.5h3v11h-3z" />
+              </svg>
+            </button>
+            <div class="rail" role="group" aria-label="Steps"></div>
+          </div>
+          <svg class="wires" aria-hidden="true"></svg>
+        </div>
+      </section>
+
+      <section class="part wrap" id="try">
+        <div class="intro">
+          <h2>Now you. Point at something.</h2>
+          <p>
+            Click anything on this screen. The file writes itself, and each note finds its place
+            with the same code that draws the real pictures.
+          </p>
+        </div>
+        <div class="bench">
+          <div class="views" role="tablist" aria-label="What to look at">
+            <button type="button" role="tab">The picture</button>
+            <button type="button" role="tab">What it reads</button>
+            <button type="button" role="tab">What it tries</button>
+          </div>
+          <div class="stage"></div>
+          <div class="pane">
+            <div class="tab">
+              <span>annotate.config.ts</span>
+              <button class="small" type="button">Copy</button>
+            </div>
+            <div class="writing">
+              <code>notes<s>: [</s></code>
+              <ol></ol>
+              <code><s>],</s></code>
+            </div>
+          </div>
+          <p class="status" role="status"></p>
+        </div>
+      </section>
+
+      <section class="part wrap" id="more">
+        <div class="intro">
+          <h2>One file, many pictures.</h2>
+          <p>The same steps and the same notes, wherever your app runs.</p>
+        </div>
+        <div class="places" role="tablist" aria-label="What it makes">{{tabs}}</div>
+        {{examples}}
+      </section>
+
+      <section class="part wrap" id="start">
+        <div class="intro"><h2>Start here.</h2></div>
+        <ol class="steps">
+          <li>
+            <b class="number" aria-hidden="true">1</b>
+            <h3>Install it</h3>
+            <button class="copy" type="button" data-copy="npm i -D annotated-screenshots">
+              <code>npm i -D annotated-screenshots</code>
+            </button>
+            <button class="copy" type="button" data-copy="npx playwright install chromium">
+              <code>npx playwright install chromium</code>
+            </button>
+          </li>
+          <li>
+            <b class="number" aria-hidden="true">2</b>
+            <h3>Write your file</h3>
+            <p>
+              Start your app twice, without the change and with it. Then
+              <button class="link" type="button">copy the file above</button> and make it yours, or
+              read <a href="{{repo}}/blob/main/docs/pictures.md">every option</a>.
+            </p>
+          </li>
+          <li>
+            <b class="number" aria-hidden="true">3</b>
+            <h3>Run it</h3>
+            <button
+              class="copy"
+              type="button"
+              data-copy="npx annotated-screenshots annotate.config.ts"
+            >
+              <code>npx annotated-screenshots annotate.config.ts</code>
+            </button>
+          </li>
+        </ol>
+        <div class="agent">
+          <div>
+            <h3>Or ask your agent</h3>
+            <p>
+              It comes with a skill for Claude Code, Codex, Gemini CLI, Cursor and others: when a
+              picture is worth it, and how to check it before you send it.
+            </p>
+          </div>
+          <button
+            class="copy"
+            type="button"
+            data-copy="npx skills add sivefunc/annotated-screenshots"
+          >
+            <code>npx skills add sivefunc/annotated-screenshots</code>
+          </button>
+        </div>
+      </section>
+    </main>
+
+    <footer class="wrap">
+      <p>MIT license. Made by <a href="https://joan.engineer">Joan García</a>.</p>
+      <p>
+        <a href="{{repo}}#documentation">Docs</a>
+        <a href="https://www.npmjs.com/package/annotated-screenshots">npm</a>
+        <a href="{{repo}}">GitHub</a>
+        <a href="llms.txt">llms.txt</a>
+      </p>
+    </footer>
+
+    <dialog aria-label="The picture, bigger"><img alt="" /></dialog>
+  </body>
+</html>

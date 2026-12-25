@@ -1,0 +1,33 @@
+# annotated-screenshots
+
+> Write one file. Get a picture of your app before and after a change, with numbered notes beside each side. For the web, iPhone and Android.
+
+Base URL: https://annotated.joan.engineer/
+
+It is an npm package with a command, for Node.js 22.12 or newer. A config in TypeScript says what to open, what to do and what each note says. The tool runs the real app, without the change and with it, finds each thing by its id, its text or a selector, and writes a PNG.
+
+- Install: `npm i -D annotated-screenshots` and `npx playwright install chromium`
+- Run: `npx annotated-screenshots annotate.config.ts --strict`. With `--strict` it fails if something is still wrong in a picture
+- It doesn't start the app: both versions have to be running already
+- It never guesses. If a note could point at two things, or at nothing, it stops and says what is on the screen
+- After changing only the texts, `--sheets-only` draws again without opening the app
+- In a sandbox where a browser can't start, ask for permission to run it outside. Don't draw the picture with another tool
+
+## Docs
+
+- [Overview](https://annotated.joan.engineer/index.md): the website in Markdown, with a whole config and what each line does
+- [Before and after pictures](https://annotated.joan.engineer/docs/pictures.md): every option, how to point at things, the steps, video, images you already have, and what each warning means. Read it before you write a config
+- [iPhone and Android](https://annotated.joan.engineer/docs/phones.md): what each one needs, how it touches an iPhone, and what to do when something fails
+- [Sheets](https://annotated.joan.engineer/docs/sheets.md): a page for a manual: the whole screen, a close-up and a legend
+- [Config](https://annotated.joan.engineer/docs/config.md): what every shot shares, logging in, and running it from code
+- [Everything in one file](https://annotated.joan.engineer/llms-full.txt): all of the above and the skill
+
+## For agents
+
+- [Skill](https://annotated.joan.engineer/skill.md): when a picture is worth it, how to prove which version each side runs, how to write a note, and how to publish it
+
+## Source
+
+- [GitHub](https://github.com/sivefunc/annotated-screenshots): the code, with examples that run
+- [npm](https://www.npmjs.com/package/annotated-screenshots): the package
+- [Changelog](https://raw.githubusercontent.com/sivefunc/annotated-screenshots/main/CHANGELOG.md): what changed in each version

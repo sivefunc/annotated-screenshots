@@ -4,5 +4,6 @@ export default {
     name: 'annotated-screenshots',
     compatibilityDate: '2026-12-01',
     domains: ['annotated.joan.engineer'],
+    assets: { notFoundHandling: '404-page' },
   },
 };

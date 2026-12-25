@@ -20,6 +20,8 @@ jobs:
       - run: bun fmt --check
       - run: bun lint
       - run: bun check --no-script
+      # What the website publishes is in the repo: it has to be what its sources give.
+      - run: bun run site:build && git diff --exit-code site/public
 
   test:
     runs-on: ubuntu-latest
