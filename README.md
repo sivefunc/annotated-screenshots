@@ -1,6 +1,6 @@
 # annotated-screenshots
 
-Describe the screens of a web app in one file and get annotated screenshots back. Each shot becomes a sheet with the whole screen, the area you care about highlighted on it, and a close-up with numbered callouts and their legend.
+Describe the screens of a web app in one file and get annotated screenshots back. Each shot becomes a sheet with the whole screen, the area you care about highlighted on it, and a close-up with numbered callouts and their legend. Or a picture of the app before and after a change, with notes beside it, ready for a pull request.
 
 ![A sheet: the whole screen on the left with the dialog highlighted, the dialog up close on the right with four numbered callouts and a legend](https://raw.githubusercontent.com/sivefunc/annotated-screenshots/main/docs/example.png)
 
@@ -69,7 +69,83 @@ screenshots/
 
 To try it without an app, `bun run demo` in this repo captures a small page in `examples/demo`.
 
-## How a shot is built
+## Before and after a change
+
+A shot without `callouts` is a picture: the screen with notes beside it. Give the config the address of your app without the change and with it, and every shot shows both.
+
+![Two phone screens side by side. Before, three drags leave the last message where it was. After, they bring older messages in](https://raw.githubusercontent.com/sivefunc/annotated-screenshots/main/docs/compare.png)
+
+```ts
+export default defineConfig({
+  outDir: 'screenshots',
+
+  // Where the app runs, and its two versions. Start your servers first.
+  targets: {
+    web: {
+      before: 'http://localhost:4310/',
+      after: 'http://localhost:4311/',
+      viewport: { width: 390, height: 780 },
+    },
+  },
+
+  shots: [
+    {
+      name: 'finger-scroll',
+      open: 'chat?messages=60',
+      steps: [
+        { waitFor: { id: 'messages' } },
+        { drag: { from: ['38%', '33%'], to: ['38%', '73%'], ms: 480, times: 3 } },
+      ],
+      before: [
+        {
+          at: { text: 'See you at six!' },
+          note: 'Three drags, and the last message is **still here.**',
+        },
+      ],
+      after: [
+        {
+          at: { id: 'message', first: true },
+          note: 'Three drags, and **older messages** came in.',
+        },
+      ],
+    },
+  ],
+});
+```
+
+It writes `screenshots/finger-scroll.web.png`. To see it run in this repo: `bun run demo:compare`.
+
+- **The servers are yours.** Start both versions with their backend and the same data. The tool opens the addresses, and stops if nothing answers at one of them.
+- **Both sides take each step at the same time.** If they come out identical it says so: that usually means both addresses run the same version.
+- **With one version**, `web` is just the address and the notes go in `notes`.
+- **The picture is at most 980 px wide.** GitHub shows it at about 780, and the notes can still be read there.
+
+| Option            | What it does                                                                                  |
+| ----------------- | --------------------------------------------------------------------------------------------- |
+| `name`            | File name: `<name>.<target>.png`.                                                             |
+| `open`            | What goes after the target's address.                                                         |
+| `on`              | The only targets it runs on, like `['web']`. All of them by default.                          |
+| `steps`           | See below.                                                                                    |
+| `before`, `after` | The notes of each side: `{ at, note }`, with `**bold**` and `` `code` ``.                     |
+| `notes`           | The notes when there is only one version.                                                     |
+| `crop`, `padding` | Show only what is around something, with 16 px of space by default.                           |
+| `session`         | Which session to log in with. A `login` runs once per version, and gets its address in `url`. |
+
+What a note points at, in `at`:
+
+| `at`                    | What it finds                                                                                                          |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `'#save'`               | A Playwright selector.                                                                                                 |
+| `{ id: 'save' }`        | A `data-testid` or an `id`.                                                                                            |
+| `{ text: 'Save' }`      | What it says. Inside a button, a bubble or a small card, the box goes around that. `tight: true` keeps it on the text. |
+| `{ box: [x, y, w, h] }` | Numbers, in px.                                                                                                        |
+| `[…, …]`                | One box around several.                                                                                                |
+
+It has to be on the screen, and only once: if not, the shot fails and lists where it is, or what is on the screen instead. `first: true` takes the top one. A note can also have `pad`, for more space around it, and `boxFrom: 'after'`, to mark on one side where something of the other is missing.
+
+The steps are `{ waitFor }`, `{ click }`, `{ fill, value }`, `{ scrollTo }`, `{ drag }` and `{ wheel }`. `drag` is a finger and `wheel` is the wheel of a mouse, and never one for the other: a page can listen to one and not the other. `drag` needs Chromium.
+
+## How a sheet is built
 
 1. The page loads, logged in if the shot names a session.
 2. The steps run: click, fill a search box, scroll inside a panel.
@@ -93,10 +169,13 @@ A shot fails with a clear message when a selector matches nothing, when a step n
 | `hide`                 |                       | Selectors hidden before capturing, like a dev-mode badge or a cookie banner. |
 | `beforeShot`           |                       | `(page, shot) => Promise<void>`, run on every page before the steps.         |
 | `sessions`             |                       | Named ways to log in. See below.                                             |
+| `targets`              |                       | Where the app runs, for pictures. See above.                                 |
+| `clock`                |                       | The time the page believes it is, so that both sides show the same one.      |
+| `timeout`              | `15000`               | How long a picture waits for something to show up, in ms.                    |
 | `browser`              | Playwright's Chromium | `executablePath`, `channel` or `headless`.                                   |
-| `labels.closeUp`       | `Close-up`            | The text on the highlighted area and above the close-up.                     |
+| `labels`               | in English            | The texts of the drawing: `closeUp`, `before` and `after`.                   |
 
-Each shot:
+Each sheet:
 
 | Option        | What it does                                                                       |
 | ------------- | ---------------------------------------------------------------------------------- |

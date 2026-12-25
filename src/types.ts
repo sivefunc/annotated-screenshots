@@ -4,6 +4,7 @@
 import type { BrowserContext, Page } from 'playwright';
 
 import type { Box } from './layout.js';
+import type { Picture, Targets } from './picture/types.js';
 
 /**
  * A step to reach what gets captured: open a dialog, type in a search box,
@@ -55,15 +56,19 @@ export type Shot = {
  * - `storageState`: a saved Playwright storage state (cookies and localStorage),
  *   for instance from `npx playwright codegen --save-storage=state.json <url>`.
  * - `login`: runs once in a clean page (fill the login form, say), and what it
- *   leaves behind is reused by every shot of that session.
+ *   leaves behind is reused by every shot of that session. In a before/after
+ *   picture it runs once for each version, and `where.url` says which one.
  * - `prepare`: runs on EVERY new browser context, before navigating. For an app
  *   that keeps a token in localStorage that is best injected with
  *   `context.addInitScript`.
  */
 export type Session =
   | { storageState: string }
-  | { login: (page: Page) => Promise<void> }
+  | { login: (page: Page, where: { url?: string }) => Promise<void> }
   | { prepare: (context: BrowserContext) => Promise<void> };
+
+/** A sheet or a picture. */
+export type AnyShot = Shot | Picture;
 
 export type Config = {
   /** What relative `url`s are resolved against: `http://localhost:3000`. */
@@ -79,16 +84,23 @@ export type Config = {
   timezoneId?: string;
   /** The domain shown in the window's address bar. Defaults to `baseUrl`'s host. */
   displayDomain?: string;
+  /** Where the app runs, and its two versions. Pictures need it; sheets use `baseUrl`. */
+  targets?: Targets;
+  /** The time the page believes it is, so that both sides of a picture show the same one: `2026-01-15T09:41:00`. */
+  clock?: string;
+  /** How long a picture waits for something to show up, in ms. 15,000 by default. */
+  timeout?: number;
   /** Selectors hidden before capturing: a dev-mode badge, a cookie banner. */
   hide?: string[];
   /** A tweak on every page after it loads and before the steps: closing a sidebar, for instance. */
-  beforeShot?: (page: Page, shot: Shot) => Promise<void>;
+  beforeShot?(page: Page, shot: AnyShot): Promise<void>;
   sessions?: Record<string, Session>;
   /** Which browser to launch. Defaults to Playwright's Chromium (`npx playwright install chromium`). */
   browser?: { executablePath?: string; channel?: string; headless?: boolean };
-  /** Text drawn on the sheets. */
-  labels?: { closeUp?: string };
-  shots: Shot[];
+  /** Text drawn on the sheets and the pictures. */
+  labels?: { closeUp?: string; before?: string; after?: string };
+  /** A shot with `callouts` is a sheet. Without them it is a picture, with notes beside it. */
+  shots: AnyShot[];
 };
 
 /** What is known about a shot after it is taken: `raw/<name>.json`. */

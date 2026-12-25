@@ -12,13 +12,13 @@
 import { mkdir, writeFile } from 'node:fs/promises';
 import { basename, resolve } from 'node:path';
 
-import { type Browser, type BrowserContext, chromium, type Page } from 'playwright';
+import { type Browser, chromium, type Page } from 'playwright';
 
 import type { Box } from './layout.js';
-import type { Config, Session, Shot, ShotResult } from './types.js';
+import { contextOptions, DEFAULT_VIEWPORT, Sessions } from './sessions.js';
+import type { AnyShot, Config, Shot, ShotResult } from './types.js';
 
 type Rect = { x: number; y: number; width: number; height: number };
-type StorageState = Awaited<ReturnType<BrowserContext['storageState']>>;
 
 export type CaptureOptions = {
   /** Only these shots, by name. */
@@ -28,11 +28,10 @@ export type CaptureOptions = {
   log?: (line: string) => void;
 };
 
-export const DEFAULT_VIEWPORT = { width: 1440, height: 900 };
-
 const NAME = /^[A-Za-z0-9_-]+$/;
 
-export function selectShots(config: Config, only: string[] | undefined): Shot[] {
+/** The shots a run is about, after checking their names. */
+export function selectShots(config: Config, only: string[] | undefined): AnyShot[] {
   for (const s of config.shots) {
     if (!NAME.test(s.name))
       throw new Error(
@@ -51,6 +50,9 @@ export function selectShots(config: Config, only: string[] | undefined): Shot[] 
     throw new Error(`no shot is named ${unknown.map((n) => `"${n}"`).join(', ')}`);
   return config.shots.filter((s) => only.includes(s.name));
 }
+
+/** A shot with callouts is a sheet. The others are pictures with notes beside them. */
+export const isSheet = (shot: AnyShot): shot is Shot => 'callouts' in shot;
 
 /** The path shown in the address bar: the file name for `file:` URLs, so no local path leaks into the image. */
 export function displayPathOf(url: URL): string {
@@ -80,67 +82,6 @@ async function boxOf(page: Page, selector: string, shot: string): Promise<Rect> 
   const box = await element.boundingBox();
   if (box === null) throw new Error(`${shot}: "${selector}" is not visible`);
   return box;
-}
-
-/** Sessions resolve once per run: a login form filled 30 times would hit most apps' rate limits. */
-class Sessions {
-  private readonly saved = new Map<string, Promise<StorageState>>();
-
-  constructor(
-    private readonly browser: Browser,
-    private readonly config: Config,
-    private readonly baseDir: string,
-  ) {}
-
-  private definition(name: string): Session {
-    const session = this.config.sessions?.[name];
-    if (session === undefined) throw new Error(`there is no session named "${name}" in the config`);
-    return session;
-  }
-
-  /** What the browser context is created with. */
-  async contextState(name: string | undefined): Promise<string | StorageState | undefined> {
-    if (name === undefined) return undefined;
-    const session = this.definition(name);
-    if ('storageState' in session) return resolve(this.baseDir, session.storageState);
-    if ('login' in session) {
-      let state = this.saved.get(name);
-      if (state === undefined) {
-        state = this.logIn(session.login);
-        this.saved.set(name, state);
-        // A failed login is not kept: the next shot tries again.
-        state.catch(() => this.saved.delete(name));
-      }
-      return state;
-    }
-    return undefined;
-  }
-
-  /** What runs on every new context. */
-  async prepare(name: string | undefined, context: BrowserContext): Promise<void> {
-    if (name === undefined) return;
-    const session = this.definition(name);
-    if ('prepare' in session) await session.prepare(context);
-  }
-
-  private async logIn(login: (page: Page) => Promise<void>): Promise<StorageState> {
-    const context = await this.browser.newContext(contextOptions(this.config));
-    try {
-      await login(await context.newPage());
-      return await context.storageState();
-    } finally {
-      await context.close();
-    }
-  }
-}
-
-function contextOptions(config: Config): Parameters<Browser['newContext']>[0] {
-  return {
-    viewport: config.viewport ?? DEFAULT_VIEWPORT,
-    deviceScaleFactor: config.deviceScaleFactor ?? 2,
-    ...(config.locale === undefined ? {} : { locale: config.locale }),
-    ...(config.timezoneId === undefined ? {} : { timezoneId: config.timezoneId }),
-  };
 }
 
 async function runStep(
@@ -193,6 +134,7 @@ async function captureShot(
   await sessions.prepare(shot.session, context);
   const page = await context.newPage();
   try {
+    if (config.clock !== undefined) await page.clock.setFixedTime(config.clock);
     if (config.baseUrl === undefined && !/^[a-z]+:/i.test(shot.url)) {
       throw new Error(`${shot.name}: "${shot.url}" is relative and the config has no baseUrl`);
     }
@@ -308,7 +250,7 @@ export async function captureShots(
   options: CaptureOptions = {},
 ): Promise<ShotResult[]> {
   const baseDir = options.baseDir ?? process.cwd();
-  const shots = selectShots(config, options.only);
+  const shots = selectShots(config, options.only).filter(isSheet);
   const rawDir = resolve(baseDir, config.outDir, 'raw');
   await mkdir(rawDir, { recursive: true });
   const browser = await launchBrowser(config);

@@ -1,5 +1,5 @@
 node_modules/
 dist/
-# What the demo writes.
-examples/demo/out/
+# What the examples write.
+examples/*/out/
 .DS_Store

@@ -149,6 +149,23 @@ export function shrink(image: Pixels, width: number, height: number): Pixels {
   return { data, width, height };
 }
 
+/** A part of an image, in whole pixels. */
+export function cut(
+  image: Pixels,
+  area: { x: number; y: number; width: number; height: number },
+): Pixels {
+  const x = Math.max(0, Math.min(image.width - 1, Math.round(area.x)));
+  const y = Math.max(0, Math.min(image.height - 1, Math.round(area.y)));
+  const width = Math.max(1, Math.min(image.width - x, Math.round(area.width)));
+  const height = Math.max(1, Math.min(image.height - y, Math.round(area.height)));
+  const data = new Uint8Array(width * height * 3);
+  for (let row = 0; row < height; row++) {
+    const from = ((y + row) * image.width + x) * 3;
+    data.set(image.data.subarray(from, from + width * 3), row * width * 3);
+  }
+  return { data, width, height };
+}
+
 /** An image with nothing on it, for when only the boxes matter. */
 export function blank(width: number, height: number): Pixels {
   return { data: new Uint8Array(width * height * 3).fill(255), width, height };

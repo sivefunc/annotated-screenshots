@@ -73,7 +73,7 @@ async function main(args: string[]): Promise<void> {
     );
 
   let problems = 0;
-  const sheets = await run(config, {
+  const images = await run(config, {
     baseDir: dirname(path),
     log: (line) => console.log(line),
     sheetsOnly: args.includes('--sheets-only'),
@@ -87,7 +87,7 @@ async function main(args: string[]): Promise<void> {
             .filter((n) => n !== ''),
         }),
   });
-  console.log(`${sheets.length} sheet(s) written`);
+  console.log(`${images.length} image(s) written`);
   if (problems > 0) {
     console.log(`${problems} problem(s) in the pictures, listed above`);
     if (args.includes('--strict')) process.exitCode = 1;

@@ -10,7 +10,15 @@ import { ENOUGH_CONTRAST, outlineOf } from './colors.js';
 import { INK, type Ink } from './ink.js';
 import { goesThrough, linesTouch, type Point, segmentsOf } from './lines.js';
 
-export type Problem = { note: number; message: string };
+export type Problem = {
+  /** The note it is about, unless it is the whole picture. */
+  note?: number;
+  message: string;
+};
+
+/** One line to print. */
+export const describe = ({ note, message }: Problem): string =>
+  note === undefined ? message : `note ${note}: ${message}`;
 
 export type Drawn = { number: number; box: Box; points: Point[]; contrast: number };
 
