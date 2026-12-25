@@ -5,20 +5,38 @@ on:
     branches: [main]
   pull_request:
 
+permissions:
+  contents: read
+
 jobs:
-  check:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
+      - run: bun install --frozen-lockfile
+      - run: bun fmt --check
+      - run: bun lint
+      - run: bun check --no-script
+
+  test:
     runs-on: ubuntu-latest
     strategy:
       matrix:
-        # Each one behaves differently when a CommonJS config requires this
-        # ESM package; test/install.test.ts covers it.
+        # Bun is only for working on this repo. The library runs on Node, and each
+        # version behaves differently when a CommonJS config requires this ESM
+        # package; test/install.test.ts covers it.
         node: [22, 24, 26]
     steps:
       - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: package.json
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ matrix.node }}
-          cache: npm
-      - run: npm ci
-      - run: npx playwright install --with-deps chromium
-      - run: npm run check
+      - run: bun install --frozen-lockfile
+      - run: bunx playwright install --with-deps chromium
+      - run: bun run test

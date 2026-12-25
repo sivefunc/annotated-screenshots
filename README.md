@@ -61,7 +61,7 @@ screenshots/
   raw/new-location-form.json     where every callout is
 ```
 
-To try it without an app, `npm run demo` in this repo captures a small page in `examples/demo`.
+To try it without an app, `bun run demo` in this repo captures a small page in `examples/demo`.
 
 ## How a shot is built
 
@@ -172,11 +172,14 @@ The layout math is exported too: `numberInReadingOrder` and `placeMarkers`.
 
 ## Development
 
-```sh
-npm install
-npx playwright install chromium
-npm run check   # types and tests, including end-to-end runs of the demo
-npm run demo
+[Bun](https://bun.com) 1.5 installs, lints, formats and type checks this repo. The library itself runs on Node, and so do its tests.
+
+```bash
+bun install
+bunx playwright install chromium
+bun run check   # format, lint, types and tests, including end-to-end runs of the demo
+bun fmt         # fix the format
+bun run demo
 ```
 
 ## License

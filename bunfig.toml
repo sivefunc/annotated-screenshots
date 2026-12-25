@@ -1,0 +1,21 @@
+# bun fmt and bun lint. The library itself runs on Node.
+[fmt]
+printWidth = 100
+singleQuote = true
+sortImports = true
+ignorePatterns = ["bun.lock"]
+
+[lint]
+typeAware = true
+maxWarnings = 0
+
+[lint.categories]
+correctness = "error"
+suspicious = "error"
+
+[lint.rules]
+# Shots, steps and sheets go one after the other on purpose.
+"no-await-in-loop" = "off"
+# The JSON these read is written by this same tool.
+"@typescript-eslint/no-unsafe-type-assertion" = "off"
+"unicorn/consistent-function-scoping" = "off"
