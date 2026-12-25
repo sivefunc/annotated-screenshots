@@ -121,12 +121,33 @@ Only Playwright and tsx are installed with the package. The rest is for whoever 
 
 ## For coding agents
 
-The package brings a [skill](https://github.com/sivefunc/annotated-screenshots/blob/main/skills/annotated-screenshots/SKILL.md) with what goes around the tool: when a picture is worth it, how to prove which version each side runs, how to write a note, and how to publish it. For Claude Code:
+The package brings a [skill](https://github.com/sivefunc/annotated-screenshots/blob/main/skills/annotated-screenshots/SKILL.md) with what goes around the tool: when a picture is worth it, how to prove which version each side runs, how to write a note, and how to publish it. It is a plain [`SKILL.md`](https://agentskills.io), so it works with Claude Code, Codex, Gemini CLI, Cursor, GitHub Copilot, OpenCode and others.
+
+With the package installed in a project, this links it for the agents you name:
 
 ```sh
-mkdir -p ~/.claude/skills
-ln -s "$PWD/node_modules/annotated-screenshots/skills/annotated-screenshots" ~/.claude/skills/
+npx skills sync -a codex gemini-cli claude-code
 ```
+
+Or for all your projects:
+
+```sh
+npx skills add sivefunc/annotated-screenshots -g -a codex gemini-cli claude-code
+```
+
+[`skills`](https://github.com/vercel-labs/skills) is a tool of its own. Without it, link the folder where your agent looks:
+
+| Agent                                                  | In a project      | In all of them      |
+| ------------------------------------------------------ | ----------------- | ------------------- |
+| Codex, Gemini CLI, Cursor, GitHub Copilot and OpenCode | `.agents/skills/` | `~/.agents/skills/` |
+| Claude Code                                            | `.claude/skills/` | `~/.claude/skills/` |
+
+```sh
+mkdir -p .agents/skills
+ln -s ../../node_modules/annotated-screenshots/skills/annotated-screenshots .agents/skills/
+```
+
+Codex runs commands in a sandbox where a browser can't start, so it asks you to run this one outside of it. With `codex exec` nobody can answer: add `--approve-for-me`.
 
 ## Documentation
 
