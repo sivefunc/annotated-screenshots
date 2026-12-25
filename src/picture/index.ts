@@ -172,7 +172,8 @@ export async function runPictures(
     if (targets.length === 0) {
       throw new Error(`${picture.name}: it needs an \`image\`, or \`targets\` in the config`);
     }
-    for (const target of targets) {
+    const { on } = options;
+    for (const target of on === undefined ? targets : targets.filter((one) => on.includes(one))) {
       const { screens, filmed } = await targetScreens(job, target);
       if (screens.length === 0) continue;
       const name = `${picture.name}.${target}`;

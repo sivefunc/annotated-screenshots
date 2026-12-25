@@ -3,9 +3,14 @@
  * touch the screen and doesn't know where anything is: that is what Maestro is
  * for.
  */
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+
+import type { Box } from '../../layout.js';
 import { linkTo } from '../device.js';
-import { allOf, type Element } from '../elements.js';
-import type { PhoneTarget } from '../types.js';
+import { allOf, type Element, findIn } from '../elements.js';
+import type { At, PhoneTarget, Version } from '../types.js';
 import { Maestro } from './maestro.js';
 import { middleOf, Phone, type PhoneOptions, wait } from './phone.js';
 import { type Shell, shell } from './shell.js';
@@ -40,7 +45,13 @@ export function parseInspection(json: string): Element {
     const text = read(node, 'text');
     // The `text` of a switch is how it is ("off"), and it says so twice. Its name is the label.
     const isState = text !== undefined && text === read(node, 'value');
-    const says = (isState ? label : undefined) ?? text ?? label ?? read(node, 'value');
+    const says =
+      (isState ? label : undefined) ??
+      text ??
+      label ??
+      read(node, 'value') ??
+      // What an empty field asks for.
+      read(node, 'hintText');
     const id = read(node, 'resource-id');
     const bounds = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/.exec(read(node, 'bounds') ?? '');
     if (id !== undefined) element.id = id;
@@ -110,6 +121,21 @@ export class IPhone extends Phone {
     }
   }
 
+  /** The same phone, for another version of the app: Maestro stays open. */
+  as(version: Version | undefined): IPhone {
+    const { target, size } = this;
+    return new IPhone(
+      { target, size, version, timeout: this.timeout },
+      this.udid,
+      this.maestro,
+      this.command,
+    );
+  }
+
+  protected override findOn(list: Element, at: At): Box {
+    return findIn(list, at, this.size, this.label, true);
+  }
+
   private async simctl(command: string, ...args: string[]): Promise<Buffer> {
     return this.command('xcrun', ['simctl', command, this.udid, ...args], 300_000);
   }
@@ -141,8 +167,15 @@ export class IPhone extends Phone {
   }
 
   async screenshot(): Promise<Buffer> {
-    // Without a file name it goes to where the answers go.
-    return this.simctl('io', 'screenshot', '--type=png', '-');
+    // Its help says that `-` is the standard output. It writes a file with that name.
+    const folder = await mkdtemp(join(tmpdir(), 'annotated-screenshots-'));
+    try {
+      const file = join(folder, 'screen.png');
+      await this.simctl('io', 'screenshot', '--type=png', file);
+      return await readFile(file);
+    } finally {
+      await rm(folder, { recursive: true, force: true });
+    }
   }
 
   protected async tap({ x, y }: { x: number; y: number }): Promise<void> {

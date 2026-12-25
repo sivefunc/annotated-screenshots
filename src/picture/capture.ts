@@ -69,7 +69,7 @@ async function runSteps(devices: Device[], picture: Picture): Promise<Recording[
   }
   const times: Recording['steps'][] = devices.map(() => []);
   for (const [i, step] of steps.entries()) {
-    if (isFilmed && i === start) for (const device of devices) device.record();
+    if (isFilmed && i === start) await Promise.all(devices.map((device) => device.record()));
     await Promise.all(
       devices.map(async (device, side) => {
         const from = Date.now();
@@ -80,10 +80,14 @@ async function runSteps(devices: Device[], picture: Picture): Promise<Recording[
   }
   if (!isFilmed) return [];
   return Promise.all(
-    devices.map(async (device, side) => ({
-      ...(await device.stopRecording()),
-      steps: times[side] ?? [],
-    })),
+    devices.map(async (device, side) => {
+      const recording = await device.stopRecording();
+      const taken = times[side] ?? [];
+      // What was still moving after the last step is part of it.
+      const last = taken.at(-1);
+      if (last !== undefined) last.to = Math.max(last.to, recording.frames.at(-1)?.time ?? 0);
+      return { ...recording, steps: taken };
+    }),
   );
 }
 

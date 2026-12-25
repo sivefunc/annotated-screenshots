@@ -124,19 +124,19 @@ async function capturePhone(
       ? await fixAndroidStatusBar(target, time)
       : await fixIPhoneStatusBar(target, time);
   try {
-    const filmed: Filmed[] = [];
-    for (const [i, version] of versions.entries()) {
-      const options = { target, version, timeout: config.timeout };
-      const phone = await (name === 'android' ? Android.start(options) : IPhone.start(options));
-      try {
+    const options = { target, version: undefined, timeout: config.timeout };
+    const phone = await (name === 'android' ? Android.start(options) : IPhone.start(options));
+    try {
+      const filmed: Filmed[] = [];
+      for (const [i, version] of versions.entries()) {
         const build = builds[i];
         if (build !== undefined) await phone.install(build);
-        filmed.push(...(await captureDevices([phone], picture, name, rawDir)));
-      } finally {
-        await phone.close();
+        filmed.push(...(await captureDevices([phone.as(version)], picture, name, rawDir)));
       }
+      return filmed;
+    } finally {
+      await phone.close();
     }
-    return filmed;
   } finally {
     await restore();
   }

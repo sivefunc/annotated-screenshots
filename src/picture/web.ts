@@ -198,8 +198,9 @@ export class WebDevice implements Device {
     this.recorder?.touch(x, y);
   }
 
-  record(): void {
+  async record(): Promise<void> {
     this.recorder = new Recorder(() => this.page.screenshot({ type: 'jpeg', quality: 90 }));
+    await this.recorder.start();
   }
 
   async stopRecording(): Promise<Omit<Recording, 'steps'>> {

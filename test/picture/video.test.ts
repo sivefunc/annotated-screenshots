@@ -3,7 +3,13 @@ import { readFileSync } from 'node:fs';
 
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
-import { fingerAt, frameAt, type Recording, timelineOf } from '../../src/picture/recording.js';
+import {
+  fingerAt,
+  frameAt,
+  Recorder,
+  type Recording,
+  timelineOf,
+} from '../../src/picture/recording.js';
 import { checkFfmpeg } from '../../src/picture/video.js';
 import { startApp, takeOn } from './app.js';
 
@@ -46,6 +52,32 @@ describe('timelineOf', () => {
   it('leaves out the time nothing happens, and holds the end', () => {
     expect(timeline.length).toBe(400 + (900 + 250) + (400 + 250) + 1_000);
     expect(seen(timeline.length)).toEqual(['end of 1', 'end of 1']);
+  });
+});
+
+describe('Recorder', () => {
+  /** A screen that changes at some moments, seen by a computer that needs `slowness` ms for each look. */
+  const watch = async (slowness: number, changes: number[]): Promise<string[]> => {
+    let state = 0;
+    const recorder = new Recorder(async () => {
+      const seen = image(String(state));
+      await new Promise((done) => setTimeout(done, slowness));
+      return seen;
+    });
+    await recorder.start();
+    for (const change of changes) setTimeout(() => state++, change);
+    // The step is over long before a slow computer has looked twice.
+    await new Promise((done) => setTimeout(done, 20));
+    const { frames } = await recorder.stop();
+    return frames.map((frame) => frame.image.toString());
+  };
+
+  it('sees how it was and how it ends, however slow the computer is', async () => {
+    expect(await watch(150, [5])).toEqual(['0', '1']);
+  });
+
+  it('waits for what is still moving after the last step', async () => {
+    expect((await watch(30, [5, 40, 70, 100])).at(-1)).toBe('4');
   });
 });
 

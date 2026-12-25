@@ -1,7 +1,7 @@
 import { linkTo } from '../device.js';
 /** An Android phone or emulator, with nothing but `adb`. */
 import type { Element } from '../elements.js';
-import type { PhoneTarget } from '../types.js';
+import type { PhoneTarget, Version } from '../types.js';
 import { Phone, type PhoneOptions, wait } from './phone.js';
 import { type Shell, shell } from './shell.js';
 
@@ -74,6 +74,12 @@ export class Android extends Phone {
       /(\d+)x(\d+)/.exec(sizes) ?? ['', '0', '0'];
     const size = { width: Number(width), height: Number(height) };
     return new Android({ ...options, size }, adb);
+  }
+
+  /** The same phone, for another version of the app. */
+  as(version: Version | undefined): Android {
+    const { target, size } = this;
+    return new Android({ target, size, version, timeout: this.timeout }, this.adb);
   }
 
   /** Puts a build over the one that is there. Its data stays. */

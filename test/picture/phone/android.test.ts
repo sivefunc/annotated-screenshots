@@ -97,16 +97,40 @@ describe('Android', () => {
     ]);
   });
 
-  it('erases what a field says before typing', async () => {
-    const phone = fakePhone();
+  it('erases what a field says before typing, and checks what it says after', async () => {
+    let says = 'Hello &amp; bye';
+    const phone = fakePhone({
+      'exec-out uiautomator dump /dev/tty': () =>
+        // What is around the field starts at the same point, and says nothing.
+        screen(
+          node(
+            'text="" resource-id="footer" content-desc="" bounds="[40,1000][1080,1120]"',
+            field.replace('Hello &amp; bye', says),
+          ),
+        ),
+      "shell input text 'two%swords'": () => {
+        says = 'two words';
+        return '';
+      },
+      "shell input text 'more'": () => {
+        says = 'two wordsmore';
+        return '';
+      },
+    });
     const android = await start(phone);
     await android.run({ fill: { id: 'field' }, value: 'two words' });
     const erase = Array.from({ length: 'Hello & bye'.length + 1 }, () => '67').join(' ');
-    expect(phone.asked.slice(-3)).toEqual([
+    expect(phone.asked.slice(-4, -1)).toEqual([
       'shell input tap 540 1060',
       `shell input keyevent 123 ${erase}`,
       "shell input text 'two%swords'",
     ]);
+    await expect(android.run({ fill: { id: 'field' }, value: 'more' })).rejects.toThrow(
+      /"more" was typed in the id "field", and it says "two wordsmore"/,
+    );
+    await expect(android.run({ fill: { id: 'field' }, value: 'ignored' })).rejects.toThrow(
+      /and it says "two wordsmore"/,
+    );
     await expect(android.run({ fill: { id: 'field' }, value: 'ñandú' })).rejects.toThrow(
       /adb can only type plain letters/,
     );
