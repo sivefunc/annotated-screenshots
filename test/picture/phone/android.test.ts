@@ -136,6 +136,29 @@ describe('Android', () => {
     );
   });
 
+  it('looks for something down to the end of a list, and then up', async () => {
+    // Five screens, and it starts on the last one.
+    let at = 4;
+    const phone = fakePhone({
+      'exec-out uiautomator dump /dev/tty': () =>
+        screen(node(`text="Screen ${at}" content-desc="" bounds="[0,300][1080,400]"`)),
+      'shell input swipe 540 1680 540 840 500': () => {
+        at = Math.min(4, at + 1);
+        return '';
+      },
+      'shell input swipe 540 840 540 1680 500': () => {
+        at = Math.max(0, at - 1);
+        return '';
+      },
+    });
+    const android = await start(phone);
+    await android.run({ scrollTo: { text: 'Screen 1' } });
+    expect(at).toBe(1);
+    await expect(android.run({ scrollTo: { text: 'Screen 9' } })).rejects.toThrow(
+      /the text "Screen 9" is not there to scroll to/,
+    );
+  });
+
   it('starts over when the screen changes while its picture is being taken', async () => {
     let asked = 0;
     // The third list, the one after the first picture, is different.

@@ -14,8 +14,8 @@ const TIMEOUT = 15_000;
 /** How long the screen has to stop moving, and how many times to try for a picture and a list that agree. */
 const SETTLE = 8_000;
 const TRIES = 3;
-/** How many screens down to look for something. */
-const SCROLLS = 12;
+/** How many times to scroll each way to look for something. */
+const SCROLLS = 20;
 
 export const wait = (ms: number): Promise<void> => new Promise((done) => setTimeout(done, ms));
 
@@ -124,23 +124,36 @@ export abstract class Phone implements Device {
     }
   }
 
+  private canSee(list: Element, at: At): boolean {
+    try {
+      this.findOn(list, at);
+      return true;
+    } catch (error) {
+      if (error instanceof Error && error.message.includes('is not on the screen')) return false;
+      throw error;
+    }
+  }
+
+  /** Down to the end, and then up to the start: a chat begins at its end. */
   private async scrollTo(at: At): Promise<void> {
     const x = Math.round(this.size.width / 2);
-    let last = '';
-    for (let i = 0; i < SCROLLS; i++) {
-      const list = await this.list();
-      try {
-        this.findOn(list, at);
-        return;
-      } catch (error) {
-        if (!(error instanceof Error) || !error.message.includes('is not on the screen')) return;
+    const low = { x, y: Math.round(this.size.height * 0.7) };
+    const high = { x, y: Math.round(this.size.height * 0.35) };
+    let list = await this.list();
+    for (const [from, to] of [
+      [low, high],
+      [high, low],
+    ] as const) {
+      for (let i = 0; i < SCROLLS; i++) {
+        if (this.canSee(list, at)) return;
+        await this.swipe(from, to, 500);
+        const next = await this.settle();
+        const isEnd = JSON.stringify(next) === JSON.stringify(list);
+        list = next;
+        if (isEnd) break;
       }
-      const now = JSON.stringify(list);
-      if (now === last) break;
-      last = now;
-      const from = { x, y: Math.round(this.size.height * 0.7) };
-      await this.swipe(from, { x, y: Math.round(this.size.height * 0.35) }, 500);
     }
+    if (this.canSee(list, at)) return;
     throw new Error(`${this.label}: ${nameOf(at)} is not there to scroll to`);
   }
 
