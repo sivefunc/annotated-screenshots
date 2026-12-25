@@ -1,0 +1,20 @@
+# Changelog
+
+## 0.2.0
+
+- **Pictures of the app before and after a change**, with notes beside each side. A shot without `callouts` is one. See "Before and after a change" in the README.
+- They run on the web, on Android with only `adb`, and on an iPhone simulator with Maestro.
+- They can be made from images you already have, or from a finished Trazo run.
+- `video` writes a video of the steps too, with both sides playing at once.
+- `--side before` and `--side after`, for apps that can't run twice at once.
+- The lines and the frame of a sheet go around the text of the screenshot. A line used to be able to strike it through.
+- What could not be avoided is printed, note by note. `--strict` makes it an error.
+- An unknown option in the command is now an error. It used to be ignored.
+- New options in the config: `targets`, `clock`, `timeout`, and the texts `before`, `after` and `end` in `labels`.
+- A skill for coding agents, in `skills/`.
+
+Configs from 0.1.0 work as they are.
+
+## 0.1.0
+
+- Sheets: the whole screen, a close-up with numbered callouts, and a legend.

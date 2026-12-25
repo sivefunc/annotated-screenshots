@@ -46,8 +46,8 @@ export default defineConfig({
     {
       name: 'save-button',
       image: { before: 'old-form.png', after: 'new-form.png' },
-      before: [{ at: saveButton, note: 'Save worked with **no name.**' }],
-      after: [{ at: saveButton, note: 'Save is **off** until there is a name.' }],
+      before: [{ at: saveButton, note: 'Save is **on** with no name.' }],
+      after: [{ at: saveButton, note: 'Save is **off** with no name.' }],
     },
   ],
 });

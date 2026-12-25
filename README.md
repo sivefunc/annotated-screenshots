@@ -120,32 +120,32 @@ It writes `screenshots/finger-scroll.web.png`. To see it run in this repo: `bun 
 - **With one version**, `web` is just the address and the notes go in `notes`.
 - **The picture is at most 980 px wide.** GitHub shows it at about 780, and the notes can still be read there.
 
-| Option            | What it does                                                                                  |
-| ----------------- | --------------------------------------------------------------------------------------------- |
-| `name`            | File name: `<name>.<target>.png`.                                                             |
-| `image`           | An image you already have, instead of running the app. See below.                             |
-| `open`            | What goes after the target's address.                                                         |
-| `on`              | The only targets it runs on, like `['web']`. All of them by default.                          |
-| `video`           | Write a video of the steps too, with this text on top. See below.                             |
-| `steps`           | See below.                                                                                    |
-| `before`, `after` | The notes of each side: `{ at, note }`, with `**bold**` and `` `code` ``.                     |
-| `notes`           | The notes when there is only one version.                                                     |
-| `crop`, `padding` | Show only what is around something, with 16 px of space by default.                           |
-| `session`         | Which session to log in with. A `login` runs once per version, and gets its address in `url`. |
+| Option            | What it does                                                                                                                             |
+| ----------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
+| `name`            | File name: `<name>.<target>.png`.                                                                                                        |
+| `image`           | An image you already have, instead of running the app. See below.                                                                        |
+| `open`            | What goes after the target's address. Without it, the address itself.                                                                    |
+| `on`              | The only targets it runs on, like `['web']`. All of them by default.                                                                     |
+| `video`           | Write a video of the steps too, with this text on top. See below.                                                                        |
+| `steps`           | See below.                                                                                                                               |
+| `before`, `after` | The notes of each side: `{ at, note }`, with `**bold**` and `` `code` ``.                                                                |
+| `notes`           | The notes when there is only one version.                                                                                                |
+| `crop`, `padding` | Show only what is around something, with 16 px of space by default. It is written like `at`, and it is what makes a big screen readable. |
+| `session`         | Which session to log in with. A `login` runs once per version, and gets its address in `url`.                                            |
 
 What a note points at, in `at`:
 
-| `at`                    | What it finds                                                                                                          |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `'#save'`               | A Playwright selector.                                                                                                 |
-| `{ id: 'save' }`        | A `data-testid` or an `id`.                                                                                            |
-| `{ text: 'Save' }`      | What it says. Inside a button, a bubble or a small card, the box goes around that. `tight: true` keeps it on the text. |
-| `{ box: [x, y, w, h] }` | Numbers, in px.                                                                                                        |
-| `[…, …]`                | One box around several.                                                                                                |
+| `at`                    | What it finds                                                                                                                                                                                                                            |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `'#save'`               | A Playwright selector.                                                                                                                                                                                                                   |
+| `{ id: 'save' }`        | A `data-testid` or an `id`.                                                                                                                                                                                                              |
+| `{ text: 'Save' }`      | What it says, or its placeholder. The whole text if something says exactly that, and if not, a part of it. Inside a button, a bubble or a small box that says little more, the box goes around that. `tight: true` keeps it on the text. |
+| `{ box: [x, y, w, h] }` | Numbers, in px.                                                                                                                                                                                                                          |
+| `[…, …]`                | One box around several.                                                                                                                                                                                                                  |
 
 It has to be on the screen, and only once: if not, the shot fails and lists where it is, or what is on the screen instead. `first: true` takes the top one. A note can also have `pad`, for more space around it, and `boxFrom: 'after'`, to mark on one side where something of the other is missing.
 
-The steps are `{ waitFor }`, `{ click }`, `{ fill, value }`, `{ scrollTo }`, `{ drag }` and `{ wheel }`. `drag` is a finger and `wheel` is the wheel of a mouse, and never one for the other: a page can listen to one and not the other. `drag` needs Chromium.
+The steps are `{ waitFor }`, `{ click }`, `{ fill, value }`, `{ scrollTo }`, `{ drag }` and `{ wheel }`. They take anything `at` does, and each one can have a `waitFor` of its own: `{ click: { id: 'new' }, waitFor: '[role="dialog"]' }`. `drag` is a finger and `wheel` is the wheel of a mouse, and never one for the other: a page can listen to one and not the other. `drag` needs Chromium.
 
 ### iPhone and Android
 
@@ -203,8 +203,8 @@ const saveButton = { box: [592, 470, 240, 74] } as const;
 {
   name: 'save-button',
   image: { before: 'old-form.png', after: 'new-form.png' },
-  before: [{ at: saveButton, note: 'Save worked with **no name.**' }],
-  after: [{ at: saveButton, note: 'Save is **off** until there is a name.' }],
+  before: [{ at: saveButton, note: 'Save is **on** with no name.' }],
+  after: [{ at: saveButton, note: 'Save is **off** with no name.' }],
 }
 ```
 
@@ -238,22 +238,22 @@ A shot fails with a clear message when a selector matches nothing, when a step n
 
 ## Config
 
-| Option                 | Default               | What it does                                                                 |
-| ---------------------- | --------------------- | ---------------------------------------------------------------------------- |
-| `baseUrl`              |                       | What relative `url`s are resolved against.                                   |
-| `outDir`               |                       | Where everything is written, relative to the config file.                    |
-| `viewport`             | `1440×900`            | The screen size of every shot.                                               |
-| `deviceScaleFactor`    | `2`                   | Keeps text sharp when a sheet is printed or zoomed.                          |
-| `locale`, `timezoneId` | the system's          | Dates and times as your users see them.                                      |
-| `displayDomain`        | `baseUrl`'s host      | What the window's address bar reads.                                         |
-| `hide`                 |                       | Selectors hidden before capturing, like a dev-mode badge or a cookie banner. |
-| `beforeShot`           |                       | `(page, shot) => Promise<void>`, run on every page before the steps.         |
-| `sessions`             |                       | Named ways to log in. See below.                                             |
-| `targets`              |                       | Where the app runs, for pictures. See above.                                 |
-| `clock`                |                       | The time the page believes it is, so that both sides show the same one.      |
-| `timeout`              | `15000`               | How long a picture waits for something to show up, in ms.                    |
-| `browser`              | Playwright's Chromium | `executablePath`, `channel` or `headless`.                                   |
-| `labels`               | in English            | The texts of the drawing: `closeUp`, `before`, `after` and `end`.            |
+| Option                 | Default               | What it does                                                                                     |
+| ---------------------- | --------------------- | ------------------------------------------------------------------------------------------------ |
+| `baseUrl`              |                       | What relative `url`s are resolved against.                                                       |
+| `outDir`               |                       | Where everything is written, relative to the config file.                                        |
+| `viewport`             | `1440×900`            | The screen size of every shot.                                                                   |
+| `deviceScaleFactor`    | `2`                   | Keeps text sharp when a sheet is printed or zoomed.                                              |
+| `locale`, `timezoneId` | the system's          | Dates and times as your users see them.                                                          |
+| `displayDomain`        | `baseUrl`'s host      | What the window's address bar reads.                                                             |
+| `hide`                 |                       | Selectors hidden before capturing, like a dev-mode badge or a cookie banner.                     |
+| `beforeShot`           |                       | `(page, shot) => Promise<void>`, run on every page before the steps.                             |
+| `sessions`             |                       | Named ways to log in. See below.                                                                 |
+| `targets`              |                       | Where the app runs, for pictures. See above.                                                     |
+| `clock`                |                       | The time the page believes it is, so that both sides show the same one: `'2026-01-15T09:41:00'`. |
+| `timeout`              | `15000`               | How long a picture waits for something to show up, in ms.                                        |
+| `browser`              | Playwright's Chromium | `executablePath`, `channel` or `headless`.                                                       |
+| `labels`               | in English            | The texts of the drawing: `closeUp`, `before`, `after` and `end`.                                |
 
 Each sheet:
 
@@ -323,6 +323,15 @@ npx annotated-screenshots annotate.config.ts --sheets-only
 ```
 
 `--only name,name` limits a run to some shots.
+
+## For coding agents
+
+The package brings a [skill](skills/annotated-screenshots/SKILL.md) with everything around the tool: when a picture is worth it, how to make sure each side runs the version you think, how to write a note, and how to publish it. For Claude Code:
+
+```sh
+mkdir -p ~/.claude/skills
+ln -s "$PWD/node_modules/annotated-screenshots/skills/annotated-screenshots" ~/.claude/skills/
+```
 
 ## Building your own layout
 
