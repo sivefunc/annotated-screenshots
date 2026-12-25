@@ -10,6 +10,13 @@ export type Element = {
   id?: string;
   text?: string;
   box?: Box;
+  /** What some lists say about it: a bar of the system, the keyboard, a question or one of its buttons. */
+  kind?: 'bar' | 'keyboard' | 'alert' | 'button';
+  /** Whose screen it is, for the first element of each app. */
+  app?: string;
+  /** A field where the keyboard types, and one with nothing in it. */
+  isFocused?: boolean;
+  isEmpty?: boolean;
   children: Element[];
 };
 
@@ -82,7 +89,8 @@ const BAR_SHARE = 0.2;
 export function barsOf(root: Element, screen: Size): { bars: Element[]; area: Box } {
   const all = allOf(root);
   const bars = all.filter((element) => {
-    const { id, box } = element;
+    const { id, box, kind } = element;
+    if (kind === 'bar') return true;
     if (box === undefined || box.width < screen.width * 0.95) return false;
     if (box.height < 30 || box.height > screen.height * BAR_SHARE) return false;
     // iOS also lists the shade it draws behind a bar. There is nothing in it.

@@ -1,7 +1,6 @@
 /**
  * An iPhone simulator. `simctl` opens links and takes the picture. It can't
- * touch the screen and doesn't know where anything is: that is what Maestro is
- * for.
+ * touch the screen and doesn't know where anything is: that is the driver's.
  */
 import { mkdtemp, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -10,61 +9,12 @@ import { join } from 'node:path';
 import type { Box } from '../../layout.js';
 import { linkTo } from '../device.js';
 import { allOf, type Element, findIn } from '../elements.js';
-import type { At, PhoneTarget, Version } from '../types.js';
-import { Maestro } from './maestro.js';
-import { middleOf, Phone, type PhoneOptions, wait } from './phone.js';
+import type { At, IPhoneTarget, PhoneTarget, Version } from '../types.js';
+import type { Driver, DriverOptions, Point } from './driver.js';
+import { MaestroDriver } from './maestro.js';
+import { middleOf, Phone, type PhoneOptions } from './phone.js';
 import { type Shell, shell } from './shell.js';
-
-type Node = Record<string, unknown>;
-
-/** Bars that Maestro lists over large parts of the screen, and nobody means. */
-const NOISE = /^(Vertical|Horizontal) scroll bar, \d+ pages?$/;
-
-/**
- * What Maestro's `inspect_screen` answers, as elements. It shortens its names,
- * and says how in the same answer.
- */
-export function parseInspection(json: string): Element {
-  const { ui_schema: schema, elements } = JSON.parse(json) as {
-    ui_schema?: { abbreviations?: Record<string, string> };
-    elements?: Node | Node[];
-  };
-  const short = new Map(
-    Object.entries(schema?.abbreviations ?? {}).map(([abbreviation, name]) => [name, abbreviation]),
-  );
-  const read = (node: Node, name: string): string | undefined => {
-    const value = node[short.get(name) ?? name];
-    return typeof value === 'string' && value.trim() !== '' ? value : undefined;
-  };
-  const elementOf = (node: Node): Element => {
-    const children = node[short.get('children') ?? 'children'];
-    const element: Element = {
-      children: Array.isArray(children) ? (children as Node[]).map(elementOf) : [],
-    };
-    const label = read(node, 'accessibilityText');
-    const text = read(node, 'text');
-    // The `text` of a switch is how it is ("off"), and it says so twice. Its name is the label.
-    const isState = text !== undefined && text === read(node, 'value');
-    const says =
-      (isState ? label : undefined) ??
-      text ??
-      label ??
-      read(node, 'value') ??
-      // What an empty field asks for.
-      read(node, 'hintText');
-    const id = read(node, 'resource-id');
-    const bounds = /^\[(-?\d+),(-?\d+)\]\[(-?\d+),(-?\d+)\]$/.exec(read(node, 'bounds') ?? '');
-    if (id !== undefined) element.id = id;
-    if (says !== undefined && !NOISE.test(says)) element.text = says;
-    if (bounds !== null) {
-      const [x = 0, y = 0, right = 0, bottom = 0] = bounds.slice(1).map(Number);
-      element.box = { x, y, width: right - x, height: bottom - y };
-    }
-    return element;
-  };
-  const tops = Array.isArray(elements) ? elements : elements === undefined ? [] : [elements];
-  return { children: tops.map(elementOf) };
-}
+import { XcodeDriver } from './xcode.js';
 
 /** The simulator with this name or id. It has to be on: the tool never turns one on. */
 export async function findSimulator(device: string, run: Shell = shell): Promise<string> {
@@ -91,43 +41,74 @@ export async function findSimulator(device: string, run: Shell = shell): Promise
   );
 }
 
+/**
+ * Where to say yes to iOS when it asks if a link can open the app, in any
+ * language: `Open in “Chat”?`. Only that question: one about the location or the
+ * notifications comes with the app already on the screen, and is not for this
+ * tool to answer.
+ */
+export function openButtonOf(list: Element, app: string): Box | undefined {
+  const all = allOf(list);
+  if (all.some((element) => element.app === app)) return undefined;
+  const system = all.find((element) => element.app === 'com.apple.springboard');
+  if (system !== undefined) {
+    const alert = allOf(system).find(({ kind, text }) => kind === 'alert' && text !== undefined);
+    if (alert === undefined || !/["“«„「].+["”»“」]\s*[?？]$/.test(alert.text ?? ''))
+      return undefined;
+    // Yes is the last one.
+    return allOf(alert).findLast(({ kind, box }) => kind === 'button' && box !== undefined)?.box;
+  }
+  // Maestro doesn't say whose screen it is, and it lists nothing but the question.
+  if (!all.some(({ text }) => text?.startsWith('Open in “') === true)) return undefined;
+  return all.find(({ text, box }) => text === 'Open' && box !== undefined)?.box;
+}
+
+/** How long an app has to open, in ms. */
+const OPENING = 20_000;
+
 export class IPhone extends Phone {
+  private opening = 0;
+
   private constructor(
     options: PhoneOptions,
     private readonly udid: string,
-    private readonly maestro: Maestro,
+    private readonly driver: Driver,
     private readonly command: Shell,
   ) {
     super('iphone', options);
   }
 
   static async start(
-    options: Omit<PhoneOptions, 'size'>,
+    { log, ...options }: Omit<PhoneOptions, 'size'> & { log?: DriverOptions['log'] },
     run: Shell = shell,
-    maestroCommand?: string[],
+    startDriver?: (options: DriverOptions) => Promise<Driver>,
   ): Promise<IPhone> {
-    const udid = await findSimulator(options.target.device, run);
-    const maestro = await Maestro.start(udid, maestroCommand);
+    const { device, app, driver: name = 'xcode' } = options.target as IPhoneTarget;
+    const udid = await findSimulator(device, run);
+    const start =
+      startDriver ??
+      ((driverOptions: DriverOptions): Promise<Driver> =>
+        name === 'maestro' ? MaestroDriver.start(driverOptions) : XcodeDriver.start(driverOptions));
+    const driver = await start({ udid, app, log });
     try {
-      // The first element with a size is the app, as big as the screen.
-      const list = parseInspection(await maestro.inspect());
-      const screen = allOf(list).find(({ box }) => (box?.width ?? 0) > 0)?.box;
-      if (screen === undefined) throw new Error('iphone: Maestro says there is nothing on it');
+      // The first element with a size is as big as the screen.
+      const screen = allOf(await driver.list()).find(({ box }) => (box?.width ?? 0) > 0)?.box;
+      if (screen === undefined) throw new Error('iphone: there is nothing on it');
       const size = { width: screen.width, height: screen.height };
-      return new IPhone({ ...options, size }, udid, maestro, run);
+      return new IPhone({ ...options, size }, udid, driver, run);
     } catch (error) {
-      await maestro.close();
+      await driver.close();
       throw error;
     }
   }
 
-  /** The same phone, for another version of the app: Maestro stays open. */
+  /** The same phone, for another version of the app. The driver stays open. */
   as(version: Version | undefined): IPhone {
     const { target, size } = this;
     return new IPhone(
       { target, size, version, timeout: this.timeout },
       this.udid,
-      this.maestro,
+      this.driver,
       this.command,
     );
   }
@@ -150,20 +131,21 @@ export class IPhone extends Phone {
     // It fails when the app wasn't open, and that is fine.
     await this.simctl('terminate', app).catch(() => undefined);
     await this.simctl('openurl', linkTo(url, link));
-    await wait(500);
-    await this.acceptLink();
+    this.opening = Date.now() + OPENING;
   }
 
-  /** The first time, iOS asks if the link may open the app, and lists nothing but its question. */
-  private async acceptLink(): Promise<void> {
-    const list = allOf(await this.list());
-    if (!list.some(({ text }) => text?.startsWith('Open in “') === true)) return;
-    const button = list.find(({ text, box }) => text === 'Open' && box !== undefined)?.box;
-    if (button !== undefined) await this.tap(middleOf(button));
-  }
-
+  /**
+   * The first time, iOS asks if the link may open the app. On a new simulator it
+   * takes a few seconds to ask, so it is looked for until the app has had time to
+   * open.
+   */
   async list(): Promise<Element> {
-    return parseInspection(await this.maestro.inspect());
+    const list = await this.driver.list();
+    const button = Date.now() < this.opening ? openButtonOf(list, this.target.app) : undefined;
+    if (button === undefined) return list;
+    this.opening = 0;
+    await this.driver.tap(middleOf(button));
+    return this.driver.list();
   }
 
   async screenshot(): Promise<Buffer> {
@@ -178,31 +160,20 @@ export class IPhone extends Phone {
     }
   }
 
-  protected async tap({ x, y }: { x: number; y: number }): Promise<void> {
-    await this.maestro.run(this.target.app, [{ tapOn: { point: `${x},${y}` } }]);
+  protected async tap(point: Point): Promise<void> {
+    await this.driver.tap(point);
   }
 
-  protected async swipe(
-    from: { x: number; y: number },
-    to: { x: number; y: number },
-    ms: number,
-  ): Promise<void> {
-    const swipe = { start: `${from.x},${from.y}`, end: `${to.x},${to.y}`, duration: ms };
-    await this.maestro.run(this.target.app, [{ swipe }]);
+  protected async swipe(from: Point, to: Point, ms: number): Promise<void> {
+    await this.driver.swipe(from, to, ms);
   }
 
   protected async type(text: string, current: string): Promise<void> {
-    const erase = current === '' ? [] : [{ eraseText: current.length }];
-    const write = text === '' ? [] : [{ inputText: text }];
-    if (erase.length + write.length > 0)
-      await this.maestro.run(this.target.app, [...erase, ...write]);
+    await this.driver.type(text, current);
   }
 
   protected async clear(): Promise<void> {
-    const isUp = allOf(await this.list()).some(
-      ({ id }) => id === 'inputView' || id?.startsWith('UIKeyboardLayout') === true,
-    );
-    if (isUp) {
+    if (allOf(await this.list()).some(({ kind }) => kind === 'keyboard')) {
       throw new Error(
         `${this.label}: the keyboard is up, over part of the screen. End the steps touching something that closes it`,
       );
@@ -210,7 +181,7 @@ export class IPhone extends Phone {
   }
 
   async close(): Promise<void> {
-    await this.maestro.close();
+    await this.driver.close();
   }
 }
 

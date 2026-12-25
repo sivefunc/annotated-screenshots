@@ -10,6 +10,8 @@ export default defineConfig({
       device: process.env['IPHONE'] ?? 'iPhone 18 Pro',
       app: 'com.example.chat',
       url: 'example://',
+      // 'xcode' comes with Xcode 27. With an older one, 'maestro'.
+      driver: process.env['DRIVER'] === 'maestro' ? 'maestro' : 'xcode',
       before: 'builds/before.app',
       after: 'builds/after.app',
     },

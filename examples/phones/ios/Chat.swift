@@ -38,6 +38,8 @@ final class ChatController: UIViewController {
     field.accessibilityIdentifier = "field"
     field.placeholder = "Type a message…"
     field.borderStyle = .roundedRect
+    // A long text scrolls inside the field, and doesn't push the button out.
+    field.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
     let send = UIButton(type: .system, primaryAction: UIAction(title: "Send") { [weak self] _ in self?.send() })
     send.accessibilityIdentifier = "send"
     send.setContentHuggingPriority(.required, for: .horizontal)
