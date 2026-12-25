@@ -30,6 +30,7 @@ const form = (version: string): string => `<!doctype html><meta charset="utf-8">
   <p id="typed"></p>
 </main>
 <dialog>Are you sure?</dialog>
+<h2 hidden>New one</h2><button data-testid="new">+ New one</button>
 <script>
   document.getElementById('who').textContent = localStorage.getItem('user') ?? 'nobody';
   document.getElementById('name').oninput = (event) => {

@@ -1,8 +1,13 @@
 # Changelog
 
+## 0.2.1
+
+- A `{ text }` takes what can be seen before something hidden that says exactly the same. A button that said "+ New location" was not found while a closed dialog had the title "New location".
+- The README starts with what the tool makes, and its reference is now in `docs/`, inside the package too.
+
 ## 0.2.0
 
-- **Pictures of the app before and after a change**, with notes beside each side. A shot without `callouts` is one. See "Before and after a change" in the README.
+- Pictures of the app before and after a change, with notes beside each side. A shot without `callouts` is one. See "Before and after a change" in the README.
 - They run on the web, on Android with only `adb`, and on an iPhone simulator with Maestro.
 - They can be made from images you already have, or from a finished Trazo run.
 - `video` writes a video of the steps too, with both sides playing at once.
