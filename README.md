@@ -130,10 +130,10 @@ ln -s "$PWD/node_modules/annotated-screenshots/skills/annotated-screenshots" ~/.
 
 ## Documentation
 
-- [Before and after pictures](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/pictures.md): every option, how to point at things, the steps, video, and images you already have
-- [iPhone and Android](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/phones.md): what each one needs, builds, and what it never does to a phone
+- [Before and after pictures](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/pictures.md): every option, how to point at things, the steps, video, images you already have, and what each warning means
+- [iPhone and Android](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/phones.md): what each one needs, how it touches an iPhone, and what to do when something goes wrong
 - [Sheets](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/sheets.md): the whole screen, a close-up and a legend, and how to build your own layout
-- [Config](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/config.md): what every shot shares, and logging in
+- [Config](https://github.com/sivefunc/annotated-screenshots/blob/main/docs/config.md): what every shot shares, logging in, and running it from your own code
 - [Changelog](https://github.com/sivefunc/annotated-screenshots/blob/main/CHANGELOG.md)
 
 ## Development
@@ -146,7 +146,7 @@ bun run demo           # sheets of a small page
 bun run demo:compare   # before and after, and its video (needs ffmpeg)
 ```
 
-The tests run on Node 22, 24 and 26, because that is where the library runs. `examples/phones` has a small chat for each phone, to try the tool on one.
+How the code is organized, the rules, and what was learned the hard way are in [AGENTS.md](https://github.com/sivefunc/annotated-screenshots/blob/main/AGENTS.md), for people too. The tests run on Node 22, 24 and 26, because that is where the library runs. `examples/phones` has a small chat for each phone, to try the tool on one.
 
 ## License
 
