@@ -7,7 +7,7 @@
  * own pages (a manual, a PDF). Styles: `STYLES`. Every class starts with `as-`
  * and every color is a CSS variable, so they can live inside another page.
  */
-import { numberInReadingOrder, placeMarkers, type Box, type Figure } from './layout.js';
+import { type Box, type Figure, numberInReadingOrder, placeMarkers } from './layout.js';
 
 /** Width of the gutter where markers live, and each marker's radius, in px. */
 export const GUTTER = 30;
@@ -16,7 +16,11 @@ export const MARKER_RADIUS = 10;
 const fixed = (n: number): string => n.toFixed(2);
 
 export function escapeHtml(text: string): string {
-  return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  return text
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
 }
 
 type Rect = { x: number; y: number; width: number; height: number };
@@ -27,7 +31,11 @@ type Rect = { x: number; y: number; width: number; height: number };
  * Clamped on BOTH ends: if the screen's edge eats the air on one side, the width
  * shrinks with it instead of the rectangle shifting.
  */
-export function veil(screen: { width: number; height: number }, area: Rect, air = 10): { path: string; rect: Rect } {
+export function veil(
+  screen: { width: number; height: number },
+  area: Rect,
+  air = 10,
+): { path: string; rect: Rect } {
   const x = Math.max(0, area.x - air);
   const y = Math.max(0, area.y - air);
   const width = Math.min(screen.width, area.x + area.width + air) - x;
@@ -99,7 +107,10 @@ export function closeUpHtml(o: CloseUpOptions): { canvas: string; legend: string
   const placement = placeMarkers(targets, figure);
   const textOf = new Map<Box, string>(o.callouts.map((c) => [c.box, c.text]));
   const height = (o.crop.height / o.crop.width) * o.drawnWidth;
-  const center = { left: -(GUTTER / o.drawnWidth) * 100, right: 100 + (GUTTER / o.drawnWidth) * 100 };
+  const center = {
+    left: -(GUTTER / o.drawnWidth) * 100,
+    right: 100 + (GUTTER / o.drawnWidth) * 100,
+  };
   const lines = placement.markers
     .map(
       (m) =>
@@ -107,11 +118,20 @@ export function closeUpHtml(o: CloseUpOptions): { canvas: string; legend: string
     )
     .join('');
   const markers = placement.markers
-    .map((m) => `<span class="as-marker" style="left:${fixed(center[m.side])}%;top:${fixed(m.markerY)}%">${m.number}</span>`)
+    .map(
+      (m) =>
+        `<span class="as-marker" style="left:${fixed(center[m.side])}%;top:${fixed(m.markerY)}%">${m.number}</span>`,
+    )
     .join('');
-  const padding = placement.bottomPadding > 0 ? `;margin-bottom:${fixed((placement.bottomPadding / 100) * height + 12)}px` : '';
+  const padding =
+    placement.bottomPadding > 0
+      ? `;margin-bottom:${fixed((placement.bottomPadding / 100) * height + 12)}px`
+      : '';
   const legend = targets
-    .map((t) => `<li><span class="as-number">${t.number}</span><span>${format(textOf.get(t.box) ?? '')}</span></li>`)
+    .map(
+      (t) =>
+        `<li><span class="as-number">${t.number}</span><span>${format(textOf.get(t.box) ?? '')}</span></li>`,
+    )
     .join('');
   return {
     canvas: `<div class="as-canvas" style="width:${o.drawnWidth}px;height:${fixed(height)}px${padding}"><img src="${escapeHtml(o.image)}" alt=""><svg viewBox="0 0 100 100" preserveAspectRatio="none">${lines}</svg>${markers}</div>`,

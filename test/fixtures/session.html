@@ -1,11 +1,14 @@
 <!doctype html>
 <html lang="en">
-<head><meta charset="utf-8"><title>Session</title></head>
-<body style="font-family:sans-serif;padding:40px">
-  <p id="who">Signed out</p>
-  <script>
-    const user = localStorage.getItem('user');
-    if (user) document.getElementById('who').textContent = `Signed in as ${user}`;
-  </script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <title>Session</title>
+  </head>
+  <body style="font-family: sans-serif; padding: 40px">
+    <p id="who">Signed out</p>
+    <script>
+      const user = localStorage.getItem('user');
+      if (user) document.getElementById('who').textContent = `Signed in as ${user}`;
+    </script>
+  </body>
 </html>

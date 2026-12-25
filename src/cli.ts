@@ -5,7 +5,9 @@
 import { existsSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
+
 import { register } from 'tsx/esm/api';
+
 import { run } from './index.js';
 import type { Config } from './types.js';
 
@@ -19,11 +21,18 @@ const USAGE = `Usage: annotated-screenshots <config> [--only name,name] [--sheet
 
 function isConfig(value: unknown): value is Config {
   if (typeof value !== 'object' || value === null) return false;
-  return 'outDir' in value && typeof value.outDir === 'string' && 'shots' in value && Array.isArray(value.shots);
+  return (
+    'outDir' in value &&
+    typeof value.outDir === 'string' &&
+    'shots' in value &&
+    Array.isArray(value.shots)
+  );
 }
 
 function defaultOf(value: unknown): unknown {
-  return typeof value === 'object' && value !== null && 'default' in value ? value.default : undefined;
+  return typeof value === 'object' && value !== null && 'default' in value
+    ? value.default
+    : undefined;
 }
 
 /**
@@ -56,13 +65,23 @@ async function main(args: string[]): Promise<void> {
   // this package (ESM) then looks for dist/index.js?namespace=... and fails.
   register();
   const config = configOf(await import(pathToFileURL(path).href));
-  if (config === undefined) throw new Error(`${file} has to export a config as default (export default defineConfig({ ... }))`);
+  if (config === undefined)
+    throw new Error(
+      `${file} has to export a config as default (export default defineConfig({ ... }))`,
+    );
 
   const sheets = await run(config, {
     baseDir: dirname(path),
     log: (line) => console.log(line),
     sheetsOnly: args.includes('--sheets-only'),
-    ...(onlyValue === undefined ? {} : { only: onlyValue.split(',').map((n) => n.trim()).filter((n) => n !== '') }),
+    ...(onlyValue === undefined
+      ? {}
+      : {
+          only: onlyValue
+            .split(',')
+            .map((n) => n.trim())
+            .filter((n) => n !== ''),
+        }),
   });
   console.log(`${sheets.length} sheet(s) written`);
 }

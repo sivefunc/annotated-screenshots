@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+
 import { displayPathOf, selectShots } from '../src/capture.js';
 import { closeUpHtml, veil, windowHtml } from '../src/draw.js';
 import { layoutFor } from '../src/sheet.js';
@@ -59,7 +60,11 @@ describe('layoutFor', () => {
 describe('shots', () => {
   const config = (names: string[]): Config => ({
     outDir: 'out',
-    shots: names.map((name) => ({ name, url: 'https://example.test/', callouts: [{ selector: 'h1', text: 'x' }] })),
+    shots: names.map((name) => ({
+      name,
+      url: 'https://example.test/',
+      callouts: [{ selector: 'h1', text: 'x' }],
+    })),
   });
 
   it('refuses two shots with the same name, since one would overwrite the other', () => {

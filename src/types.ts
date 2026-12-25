@@ -2,6 +2,7 @@
  * What goes in a config file: which screens, how to log in, what to point at.
  */
 import type { BrowserContext, Page } from 'playwright';
+
 import type { Box } from './layout.js';
 
 /**

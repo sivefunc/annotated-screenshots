@@ -27,7 +27,10 @@ export default defineConfig({
       include: ['[role="dialog"]'],
       padding: 0,
       callouts: [
-        { selector: '#name', text: 'The name customers see when they choose where to pick up their order.' },
+        {
+          selector: '#name',
+          text: 'The name customers see when they choose where to pick up their order.',
+        },
         { selector: '#city', text: 'The city, used to sort the list.' },
         { selector: '#phone', text: 'Optional. Only the staff sees it.' },
         { selector: '#save', text: 'Saves the location and makes it visible right away.' },
