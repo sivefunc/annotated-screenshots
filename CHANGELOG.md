@@ -6,6 +6,8 @@
 - Maestro is still there, for an older Xcode: `driver: 'maestro'` in the target of the iPhone. It used to be the only way, so a config from 0.2 that has no Xcode 27 needs that line.
 - The question iOS asks the first time a link opens an app is answered on a new simulator too, where it takes longer to come. No other question is.
 - A field with a long text is really emptied before typing in it.
+- The skill works with Codex, Gemini CLI, Cursor and the other agents that read `SKILL.md`, and the README says how to add it to each one.
+- In the sandbox of a coding agent, where a browser can't start, the error says so and what to do.
 
 ## 0.2.1
 

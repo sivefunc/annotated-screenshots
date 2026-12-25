@@ -7,7 +7,9 @@ description: Use when a pull request, an issue or a manual needs a picture or a 
 
 The `annotated-screenshots` tool finds the elements, takes the screens and places the notes. This is what it can't do: decide what is worth showing, and make sure that it is true.
 
-Every option is in the package's `docs/`: read `docs/pictures.md` before writing a config, and `docs/phones.md` if it is for a phone.
+If the project doesn't have it: `npm install --save-dev annotated-screenshots` and `npx playwright install chromium`.
+
+Every option is in `node_modules/annotated-screenshots/docs/`: read `pictures.md` before writing a config, and `phones.md` if it is for a phone.
 
 ## Steps
 
@@ -64,6 +66,8 @@ npx annotated-screenshots annotate.config.ts --strict
 npx annotated-screenshots annotate.config.ts --sheets-only   # only a text changed
 ```
 
+- **Run it outside of your sandbox, if you have one**, and ask for permission the first time. It opens a browser and talks to your servers and phones, and a sandbox like the one of Codex doesn't allow that.
+- If it can't run, say so and stop. Don't draw the picture with something else: then nothing checks where the notes point.
 - Prefer `{ id }` and `{ text }` to numbers. Numbers are for images that already exist: measure them on the image at full size, never by eye on a small one.
 - `drag` is a finger and `wheel` is a mouse. Use the one the bug is about.
 - Only one version can run at a time: `--side before`, change the version, `--side after`.

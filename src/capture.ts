@@ -235,14 +235,34 @@ async function captureShot(
   }
 }
 
+/**
+ * How it looks when the system doesn't let the browser start. Codex runs its
+ * commands in a sandbox, and on a Mac Chromium can't open a port there. Its own
+ * error is 60 lines that never say so, and an agent that reads them goes and
+ * draws the picture with something else. "EPERM" alone is not enough: Playwright
+ * writes "kill EPERM" for any browser that closes too soon.
+ */
+const NOT_ALLOWED = /.*(?:MachPortRendezvousServer|EPERM: operation not permitted).*/;
+
 export async function launchBrowser(config: Config): Promise<Browser> {
   const b = config.browser ?? {};
   const executablePath = b.executablePath ?? process.env['ANNOTATED_SCREENSHOTS_BROWSER'];
-  return chromium.launch({
-    headless: b.headless ?? true,
-    ...(executablePath === undefined ? {} : { executablePath }),
-    ...(b.channel === undefined ? {} : { channel: b.channel }),
-  });
+  try {
+    return await chromium.launch({
+      headless: b.headless ?? true,
+      ...(executablePath === undefined ? {} : { executablePath }),
+      ...(b.channel === undefined ? {} : { channel: b.channel }),
+    });
+  } catch (error) {
+    const reason = NOT_ALLOWED.exec(error instanceof Error ? error.message : '')?.[0];
+    if (reason === undefined) throw error;
+    throw new Error(
+      'the system did not let the browser start. This is what happens in the sandbox of a coding agent, such as Codex.\n' +
+        'Run this same command outside of the sandbox: an agent has to ask for permission to do it.\n' +
+        `It said: ${reason.trim()}`,
+      { cause: error },
+    );
+  }
 }
 
 export async function captureShots(

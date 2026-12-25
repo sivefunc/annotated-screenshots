@@ -94,6 +94,12 @@ Read the part you are going to touch.
 - `drag` sends touch events, and `wheel` turns the wheel. Never one for the other: a page can listen to one and not the other.
 - A drag does not end at the same pixel each time, so a note after one uses `first: true` and not a text.
 
+### Coding agents
+
+- The skill is for all of them, so it names no tool that only one has. Codex, Gemini CLI and others look in `.agents/skills`, and Claude Code in `.claude/skills`.
+- Codex runs commands in a sandbox, and on a Mac Chromium can't start there. Before the error said so, Codex drew the picture with ImageMagick and said it was done.
+- `codex debug prompt-input hi` shows the skills it found, without calling a model. To see that one is really followed, run `codex exec --approve-for-me` in a folder of its own and ask for a picture without naming the skill. Without that option it has to say that it couldn't, and draw nothing.
+
 ### Video
 
 - Each side can take longer than the other. Steps start together, and the one that ends first waits.
