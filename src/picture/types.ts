@@ -105,6 +105,11 @@ export type Picture = {
   /** Which entry of `sessions` to log in with. Only on the web. */
   session?: string;
   steps?: Action[];
+  /**
+   * Write a video of the steps too, to `<name>.<target>.mp4`, for a change that
+   * is about movement. The text goes on top of it. It needs `ffmpeg`.
+   */
+  video?: string | boolean;
   /** Show only the part of the screen around this, instead of the whole. */
   crop?: At | At[];
   /** Space around `crop`, in px of the screen. 16 by default. */

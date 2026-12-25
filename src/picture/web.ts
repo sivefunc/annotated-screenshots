@@ -4,6 +4,7 @@ import type { Browser, BrowserContextOptions, CDPSession, Locator, Page } from '
 import type { Box } from '../layout.js';
 import { type Device, linkTo, nameOf, pickOne, pointOf } from './device.js';
 import { measure, textsOnScreen } from './in-page.js';
+import { Recorder, type Recording } from './recording.js';
 import type { Action, At, Drag, Version, WebTarget } from './types.js';
 
 export type WebAddress = {
@@ -60,6 +61,7 @@ export class WebDevice implements Device {
   readonly label: string;
   readonly size: { width: number; height: number };
   private touch: CDPSession | undefined;
+  private recorder: Recorder | undefined;
 
   private constructor(
     private readonly page: Page,
@@ -134,7 +136,9 @@ export class WebDevice implements Device {
 
   async run(step: Action): Promise<void> {
     if ('click' in step) {
-      await (await this.visible(step.click, 'to click it')).click({ timeout: this.timeout });
+      const target = await this.visible(step.click, 'to click it');
+      await this.showClick(target);
+      await target.click({ timeout: this.timeout });
     } else if ('fill' in step) {
       const field = await this.visible(step.fill, 'to fill it');
       await field.fill(step.value, { timeout: this.timeout });
@@ -170,15 +174,39 @@ export class WebDevice implements Device {
         touchPoints,
       }) ?? Promise.resolve();
     await send('touchStart', [start]);
+    this.recorder?.touch(start.x, start.y, true);
     for (let move = 1; move <= DRAG_MOVES; move++) {
       const done = move / DRAG_MOVES;
       await this.page.waitForTimeout(ms / DRAG_MOVES);
-      await send('touchMove', [
-        { x: start.x + (end.x - start.x) * done, y: start.y + (end.y - start.y) * done },
-      ]);
+      const x = start.x + (end.x - start.x) * done;
+      const y = start.y + (end.y - start.y) * done;
+      await send('touchMove', [{ x, y }]);
+      this.recorder?.touch(x, y);
     }
     await send('touchEnd', []);
     await this.settle();
+  }
+
+  /** In a video, a click needs a moment to be seen before it does something. */
+  private async showClick(target: Locator): Promise<void> {
+    const box = this.recorder === undefined ? null : await target.boundingBox();
+    if (box === null) return;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    this.recorder?.touch(x, y, true);
+    await this.page.waitForTimeout(300);
+    this.recorder?.touch(x, y);
+  }
+
+  async record(): Promise<void> {
+    this.recorder = new Recorder(() => this.page.screenshot({ type: 'jpeg', quality: 90 }));
+    await this.recorder.start();
+  }
+
+  async stopRecording(): Promise<Omit<Recording, 'steps'>> {
+    const recording = await this.recorder?.stop();
+    this.recorder = undefined;
+    return recording ?? { frames: [], strokes: [] };
   }
 
   /** Waits until two pictures in a row are the same, and gives the last one. */

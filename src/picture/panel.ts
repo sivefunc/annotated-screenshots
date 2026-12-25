@@ -35,7 +35,7 @@ function grow(box: Box, pad: Note['pad']): Box {
 }
 
 /** The part of the screen that is shown. */
-function viewOf(picture: Picture, screen: Screen): Box {
+export function viewOf(picture: Picture, screen: Screen): Box {
   const { width, height } = screen.size;
   if (picture.crop === undefined) return { x: 0, y: 0, width, height };
   const crop = around(listOf(picture.crop).map(screen.find));
@@ -50,6 +50,12 @@ function viewOf(picture: Picture, screen: Screen): Box {
   };
 }
 
+/** What is written over a side. */
+export function titleOf(config: Config, version: Version | undefined): string | undefined {
+  if (version === undefined) return undefined;
+  return config.labels?.[version] ?? { before: 'Before', after: 'After' }[version];
+}
+
 export function panelOf(
   config: Config,
   picture: Picture,
@@ -57,12 +63,9 @@ export function panelOf(
   screens: Screen[],
 ): Panel {
   const { version, image, pixels, size } = screen;
-  const titles: Record<Version, string> = {
-    before: config.labels?.before ?? 'Before',
-    after: config.labels?.after ?? 'After',
-  };
+  const title = titleOf(config, version);
   return {
-    ...(version === undefined ? {} : { title: titles[version] }),
+    ...(title === undefined ? {} : { title }),
     palette: version ?? 'plain',
     source: `data:image/png;base64,${image.toString('base64')}`,
     pixels,

@@ -3,6 +3,7 @@
  * tool doesn't know if it is talking to a browser or to a phone.
  */
 import type { Box } from '../layout.js';
+import type { Recording } from './recording.js';
 import type { Action, At, Place, Version } from './types.js';
 
 export interface Device {
@@ -18,6 +19,10 @@ export interface Device {
   find: (at: At) => Promise<Box>;
   /** Once nothing moves: where each thing is, and the screen at that same moment. */
   capture: (things: At[]) => Promise<{ boxes: Box[]; image: Buffer }>;
+  /** Starts to keep what is seen, and comes back once it has seen something. */
+  record: () => Promise<void>;
+  /** What was seen since then. Its `steps` are for whoever ran them to fill in. */
+  stopRecording: () => Promise<Omit<Recording, 'steps'>>;
   close: () => Promise<void>;
 }
 

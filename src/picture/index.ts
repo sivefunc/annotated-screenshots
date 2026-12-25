@@ -6,15 +6,16 @@ import type { Browser, Page } from 'playwright';
 
 import type { RunOptions } from '../index.js';
 import { decodePng } from '../place/pixels.js';
-import { describe } from '../place/problems.js';
+import { describe, type Problem } from '../place/problems.js';
 import { contextOptions, DEFAULT_VIEWPORT, Sessions } from '../sessions.js';
 import type { Config } from '../types.js';
-import { captureDevices, captureName, checkNotes } from './capture.js';
+import { captureDevices, captureName, checkNotes, type Filmed } from './capture.js';
 import { keyOf } from './device.js';
 import { drawPicture } from './draw.js';
-import { panelOf } from './panel.js';
+import { panelOf, titleOf, viewOf } from './panel.js';
 import { openSaved, type Screen } from './saved.js';
 import type { Capture, Picture, SavedImage, TargetName, Version } from './types.js';
+import { checkFfmpeg, writeVideo } from './video.js';
 import { addressesOf, checkAnswers, WebDevice } from './web.js';
 
 const VERSIONS = ['before', 'after'] as const;
@@ -77,7 +78,7 @@ async function readScreen(
 }
 
 /** Takes every version that was asked for, all up and with the same steps done at once. */
-async function captureWeb(job: Job, versions: (Version | undefined)[]): Promise<void> {
+async function captureWeb(job: Job, versions: (Version | undefined)[]): Promise<Filmed[]> {
   const { browser, config, picture, sessions, rawDir } = job;
   const target = config.targets?.web;
   if (target === undefined) throw new Error(`${picture.name}: the config has no \`targets.web\``);
@@ -109,7 +110,7 @@ async function captureWeb(job: Job, versions: (Version | undefined)[]): Promise<
         }),
       );
     }
-    await captureDevices(devices, picture, 'web', rawDir);
+    return await captureDevices(devices, picture, 'web', rawDir);
   } finally {
     await Promise.all(devices.map((device) => device.close()));
   }
@@ -121,8 +122,11 @@ function versionsOf(config: Config, target: TargetName): (Version | undefined)[]
   return typeof written === 'object' && 'before' in written ? [...VERSIONS] : [undefined];
 }
 
-/** The screens of a picture on one target. None, if the other side is still to be captured. */
-async function targetScreens(job: Job, target: TargetName): Promise<Screen[]> {
+/** The screens of a picture on one target, and what was filmed. No screens, if the other side is still to be captured. */
+async function targetScreens(
+  job: Job,
+  target: TargetName,
+): Promise<{ screens: Screen[]; filmed: Filmed[] }> {
   const { config, picture, options } = job;
   const versions = versionsOf(config, target);
   checkNotes(picture, versions);
@@ -133,7 +137,12 @@ async function targetScreens(job: Job, target: TargetName): Promise<Screen[]> {
     );
   }
   const wanted = side === undefined ? versions : [side];
-  if (options.sheetsOnly !== true) await captureWeb(job, wanted);
+  const isFilmed = picture.video !== undefined && picture.video !== false;
+  if (isFilmed && side !== undefined) {
+    throw new Error(`${picture.name}: a video needs both versions in the same run, without --side`);
+  }
+  if (isFilmed && options.sheetsOnly !== true) await checkFfmpeg();
+  const filmed = options.sheetsOnly === true ? [] : await captureWeb(job, wanted);
 
   const screens: Screen[] = [];
   for (const version of versions) {
@@ -146,15 +155,15 @@ async function targetScreens(job: Job, target: TargetName): Promise<Screen[]> {
       throw new Error(`${name} has not been captured yet`);
     } else {
       options.log?.(`${picture.name}: now change the version and run it with --side ${version}`);
-      return [];
+      return { screens: [], filmed };
     }
   }
-  return screens;
+  return { screens, filmed };
 }
 
 /** Draws the screens, and says what is still wrong. */
 async function finish(job: Job, screens: Screen[], name: string): Promise<string> {
-  const { browser, config, picture, baseDir, options } = job;
+  const { browser, config, picture, baseDir } = job;
   const panels = screens.map((screen) => panelOf(config, picture, screen, screens));
   const { image, problems } = await drawPicture(browser, panels, config);
   const [first, second] = screens;
@@ -165,11 +174,38 @@ async function finish(job: Job, screens: Screen[], name: string): Promise<string
   }
   const file = resolve(baseDir, config.outDir, `${name}.png`);
   await writeFile(file, image);
-  options.log?.(`picture ${file}`);
+  report(job, name, `picture ${file}`, problems);
+  return file;
+}
+
+function report({ options }: Job, name: string, line: string, problems: Problem[]): void {
+  options.log?.(line);
   for (const problem of problems) {
     options.log?.(`  ${describe(problem)}`);
     options.onProblem?.(name, problem);
   }
+}
+
+/** The steps, playing on both sides at once. */
+async function film(job: Job, screens: Screen[], filmed: Filmed[], name: string): Promise<string> {
+  const { browser, config, picture, baseDir } = job;
+  const panels = filmed.map(({ version, size, recording }) => {
+    const screen = screens.find((one) => one.version === version);
+    const title = titleOf(config, version);
+    return {
+      ...(title === undefined ? {} : { title }),
+      tone: version ?? 'plain',
+      size,
+      view: screen === undefined ? { x: 0, y: 0, ...size } : viewOf(picture, screen),
+      recording,
+    };
+  });
+  const file = resolve(baseDir, config.outDir, `${name}.mp4`);
+  const { problems, seconds } = await writeVideo(browser, panels, file, {
+    ...(typeof picture.video === 'string' ? { caption: picture.video } : {}),
+    endLabel: config.labels?.end ?? 'How it ends',
+  });
+  report(job, name, `video ${file} (${seconds.toFixed(1)} s)`, problems);
   return file;
 }
 
@@ -195,10 +231,11 @@ export async function runPictures(
       throw new Error(`${picture.name}: it needs an \`image\`, or \`targets\` in the config`);
     }
     for (const target of targets) {
-      const screens = await targetScreens(job, target);
-      if (screens.length > 0) {
-        written.push(await finish(job, screens, `${picture.name}.${target}`));
-      }
+      const { screens, filmed } = await targetScreens(job, target);
+      if (screens.length === 0) continue;
+      const name = `${picture.name}.${target}`;
+      written.push(await finish(job, screens, name));
+      if (filmed.length > 0) written.push(await film(job, screens, filmed, name));
     }
   }
   return written;

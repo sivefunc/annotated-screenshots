@@ -98,7 +98,7 @@ export type Config = {
   /** Which browser to launch. Defaults to Playwright's Chromium (`npx playwright install chromium`). */
   browser?: { executablePath?: string; channel?: string; headless?: boolean };
   /** Text drawn on the sheets and the pictures. */
-  labels?: { closeUp?: string; before?: string; after?: string };
+  labels?: { closeUp?: string; before?: string; after?: string; end?: string };
   /** A shot with `callouts` is a sheet. Without them it is a picture, with notes beside it. */
   shots: AnyShot[];
 };

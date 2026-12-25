@@ -126,6 +126,7 @@ It writes `screenshots/finger-scroll.web.png`. To see it run in this repo: `bun 
 | `image`           | An image you already have, instead of running the app. See below.                             |
 | `open`            | What goes after the target's address.                                                         |
 | `on`              | The only targets it runs on, like `['web']`. All of them by default.                          |
+| `video`           | Write a video of the steps too, with this text on top. See below.                             |
 | `steps`           | See below.                                                                                    |
 | `before`, `after` | The notes of each side: `{ at, note }`, with `**bold**` and `` `code` ``.                     |
 | `notes`           | The notes when there is only one version.                                                     |
@@ -145,6 +146,18 @@ What a note points at, in `at`:
 It has to be on the screen, and only once: if not, the shot fails and lists where it is, or what is on the screen instead. `first: true` takes the top one. A note can also have `pad`, for more space around it, and `boxFrom: 'after'`, to mark on one side where something of the other is missing.
 
 The steps are `{ waitFor }`, `{ click }`, `{ fill, value }`, `{ scrollTo }`, `{ drag }` and `{ wheel }`. `drag` is a finger and `wheel` is the wheel of a mouse, and never one for the other: a page can listen to one and not the other. `drag` needs Chromium.
+
+### A video of the steps
+
+For a change that is about movement, `video` writes `<name>.<target>.mp4` too, with its text on top:
+
+```ts
+video: 'A finger drags the list down three times.',
+```
+
+Both sides play at once and start every step together, with a circle where the finger is. When both start out looking the same, the end is shown first, because the first frame is all people see before they press play. It is made for GitHub: as big as it plays there, in H.264, and it tells you if it is over 10 MB or 10 seconds.
+
+It needs [ffmpeg](https://ffmpeg.org) on your machine: `brew install ffmpeg` or `apt install ffmpeg`.
 
 ### Images you already have
 
@@ -206,7 +219,7 @@ A shot fails with a clear message when a selector matches nothing, when a step n
 | `clock`                |                       | The time the page believes it is, so that both sides show the same one.      |
 | `timeout`              | `15000`               | How long a picture waits for something to show up, in ms.                    |
 | `browser`              | Playwright's Chromium | `executablePath`, `channel` or `headless`.                                   |
-| `labels`               | in English            | The texts of the drawing: `closeUp`, `before` and `after`.                   |
+| `labels`               | in English            | The texts of the drawing: `closeUp`, `before`, `after` and `end`.            |
 
 Each sheet:
 
